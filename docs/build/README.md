@@ -10,7 +10,9 @@ The tested-device defaults include IR, XRZ and the enforcing migrations;
 APK without rebuilding it. APKs are built only from checked-in source; the
 upstream APK patcher has been removed. Device validation remains required.
 
-1. [Set up a build computer](host-setup.md)
+1. [Set up a build computer](host-setup.md) with
+   `tools/build/setup-build-host.sh`; provision host packages your own way
+   and use `--check` to validate configured paths.
 2. [Download build tools and input images](inputs.md) — NDK, signer, GSI, Gradle/SDK
 3. [Prepare IR build inputs](ir-inputs.md) — matching stock vendor image for IR or XRZ; AOSP headers for IR
 4. [Set up APK signing](signing.md)

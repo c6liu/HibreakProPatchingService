@@ -16,8 +16,19 @@ the HiBreak Pro E-Ink service. Use this page to find a workflow; the
 ## Release build entry point
 
 [`build/build-release.py`](build/build-release.py) is the supported end-to-end
-builder. After preparing the inputs in the [build guide](../docs/build/build-image.md),
-run it from the repository root:
+builder. First provision host tools with your preferred method, then run the
+project-local setup and preflight from the repository root:
+
+```bash
+tools/build/setup-build-host.sh
+tools/build/setup-build-host.sh --check
+source tools/build/build-tools-env.sh
+```
+
+The setup script does not invoke a Linux package manager. It accepts explicit
+`CC`, `PYTHON`, `ANDROID_HOME`, `SECILC`, `AOSP_HEADERS`, `APK_SIGNER_JAR` and
+`HIBREAK_BUILD_PYTHON` paths. After preparing device inputs in the
+[build guide](../docs/build/build-image.md), run:
 
 ```bash
 python3 tools/build/build-release.py --help

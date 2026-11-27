@@ -1,6 +1,10 @@
 # Download build tools and input images
 
 Use the original publishers below, not repackaged executables from forums.
+Complete [host setup](host-setup.md) first, then run
+`tools/build/setup-build-host.sh --check` after sourcing
+`tools/build/build-tools-env.sh`. The setup tool is independent of package
+managers and accepts explicit paths for already-provisioned tools.
 The Eink Settings APK is built only from checked-in Kotlin/resources. A full AOSP build,
 emulator, CMake, or original APK extraction is not needed.
 

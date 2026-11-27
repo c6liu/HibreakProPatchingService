@@ -2,69 +2,91 @@
 
 Read the command rules and USB notes in
 [Prepare your Linux computer](../install/prepare-computer.md) and clone the
-repository as described there. Building needs these extra packages.
+repository as described there. The project does not require a particular
+Linux package manager. Provision the tools with your distribution, a tool
+manager, a local SDK, or explicit paths.
 
-## Install host packages
+## Provision host tools
 
-Choose **one** block for your distribution.
+Provide these commands through `PATH`:
 
-**Fedora:**
+- Linux x86-64, Bash and coreutils; `git`, `curl`, `sha256sum`, `unzip`.
+- Python 3.10 or newer with `venv` support; `PYTHON` may name an exact executable.
+- Java 21 or newer with `keytool`; set `JAVA_HOME` when Java is not on `PATH`.
+- Gradle, `cc`, `ar`, `ranlib`, `make`, `flex`, `readelf` and `shellcheck`.
+- e2fsprogs: `debugfs`, `e2fsck`, `resize2fs`, `dumpe2fs`, `mke2fs`.
+- Android SDK platform-tools: `adb` and `fastboot`.
+- PCRE2 development files and either `pkg-config`/`pkgconf`, or explicit
+  `PCRE_CFLAGS` and `PCRE_LDLIBS`.
 
-```bash
-sudo dnf install git curl unzip xz python3 gcc make \
-  e2fsprogs binutils secilc shellcheck java-21-openjdk-devel android-tools
-```
-
-**Ubuntu 24.04 / Debian with OpenJDK 21 available:**
-
-```bash
-sudo apt update
-sudo apt install git curl unzip xz-utils python3 python3-venv gcc make \
-  e2fsprogs binutils secilc shellcheck openjdk-21-jdk adb fastboot
-```
-
-These provide the C compiler for tests, Java and `keytool` for APK signing,
-ext4 image tools, `readelf`, the SELinux policy compiler, and `adb`/`fastboot`.
-The package manager installs their shared-library dependencies.
-If your distribution does not offer Java 21, use a supported distribution
-or install a Java 21+ JDK using its vendor's instructions.
-
-Check:
+Java must be 21 or newer. The C compiler, GNU Make and binutils commands can
+be selected without changing a system default:
 
 ```bash
-java -version
-keytool -help
-adb version
-fastboot --version
-command -v debugfs e2fsck resize2fs dumpe2fs readelf secilc shellcheck cc
+export CC=/path/to/cc
+export AR=/path/to/ar
+export RANLIB=/path/to/ranlib
+export MAKE=/path/to/make
+export PYTHON=/path/to/python3
+export JAVA_HOME=/path/to/jdk
+export PATH="$JAVA_HOME/bin:$PATH"
 ```
 
-Java must be 21 or newer. Every tool in the final command should have a path.
+The default source APK build also needs the Android SDK packages listed in
+[Download build tools and input images](inputs.md#source-apk-prerequisites):
+platform 37.0, build tools 36.0.0, platform-tools and NDK
+27.2.12479018. Select the SDK and NDK with paths rather than installation
+method:
 
-## Host requirements summary
+```bash
+export ANDROID_HOME=/path/to/android-sdk
+export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+```
 
-- Linux x86-64, Bash, Python 3, Java 21 or newer, coreutils.
-- e2fsprogs: `debugfs`, `e2fsck`, `resize2fs`, `dumpe2fs`; `mke2fs` for tests.
-- Android platform-tools: `adb`, `fastboot`.
-- Android NDK, tested with **27.2.12479018** (API 30 arm64 compiler).
-- Default source APK builds: Gradle and Android SDK platform/build tools;
-  see [tested source-build prerequisites](inputs.md#source-apk-prerequisites).
-- [apktool 3.0.3](https://github.com/iBotPeaches/Apktool/releases/tag/v3.0.3)
-  for optional APK inspection tests, not source builds/reuse.
-- [uber-apk-signer 1.3.0](https://github.com/patrickfav/uber-apk-signer/releases/tag/v1.3.0).
-- IR/XRZ overlays: `secilc`; XRZ also requires SETools Python bindings in the
-  interpreter running the release builder (`python3 -c 'import setools'`).
-  If a Homebrew Python lacks the system bindings, use the system Python that
-  provides them, such as `/usr/bin/python3`; changing `PATH` alone does not
-  add bindings to a different interpreter.
-- Enough disk space for the original GSI, a second full image, and temporary
-  files (allow at least 10 GiB free; 40 GiB if you also keep backups).
-  No root/mount is needed on the host.
+Enough disk space is required for the original GSI, a second full image and
+temporary files: allow at least 10 GiB free or 40 GiB when retaining backups.
+No root access or host mounting is needed to build an image.
 
-NDK installation/license acceptance is separate; see
-[Download build tools and input images](inputs.md). Put `apktool.jar` and
-`uber-apk-signer.jar` in `local/`, or set `APKTOOL_JAR` and `APK_SIGNER_JAR`
-to their installed paths. Run build commands from the repository root. All
-paths are examples; there is no dependency on a previous user's home directory.
-The [unified release builder](build-image.md) accepts `--ndk` and `--secilc`
-or reads `ANDROID_NDK_HOME` and `SECILC`; it does not install these tools.
+## Prepare the pinned project tools
+
+From the repository root, let the setup script download only the pinned AOSP,
+SELinux and signing inputs and build the project-local SELinux 3.11/SETools
+runtime:
+
+```bash
+tools/build/setup-build-host.sh
+source tools/build/build-tools-env.sh
+tools/build/setup-build-host.sh --check
+```
+
+The script is idempotent and does not invoke a system package manager. It
+refuses unexpected source revisions and verifies the signer download hash.
+Host compiler, Java, Gradle, Android SDK and system-library packages remain
+under the user's control.
+
+To supply existing tools instead, set paths before running setup or preflight:
+
+```bash
+export AOSP_HEADERS=/path/to/android-12-headers
+export SECILC=/path/to/secilc-3.11-or-newer
+export APK_SIGNER_JAR=/path/to/uber-apk-signer.jar
+export HIBREAK_BUILD_PYTHON=/path/to/python-with-setools
+
+tools/build/setup-build-host.sh --check
+source tools/build/build-tools-env.sh
+```
+
+External `secilc` is tested with a policy using `functionfs_seclabel`, which is
+required by recent Android GSIs. The Python selected by
+`HIBREAK_BUILD_PYTHON` must import SETools; adding a package to another Python
+interpreter does not satisfy this check.
+
+Keep device-specific inputs and signing identity in an untracked file such as
+`local/build-inputs.sh`. Store only paths, alias and public certificate
+fingerprint there; never store keystore passwords. Then export `BASE`, `VENDOR`
+and, for source APK release signing, all three `APK_RELEASE_*` variables.
+
+Run build commands from the repository root. The
+[unified release builder](build-image.md) accepts `--ndk` and `--secilc`, or
+reads `ANDROID_NDK_HOME` and `SECILC`; it does not install host tools or accept
+passwords on the command line.
