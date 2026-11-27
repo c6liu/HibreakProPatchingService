@@ -86,6 +86,14 @@ class ReleaseBuildTests(unittest.TestCase):
         self.assertIn("--enforcing-migration-candidate", daemon_command)
         self.assertEqual(len(list(Path(manifest["final_image"]).parent.glob("*.img"))), 1)
 
+    def test_explicit_untested_input_override_is_recorded_and_forwarded(self):
+        manifest = self.run_build([*self.device_inputs(), "--allow-untested-inputs"])
+        self.assertTrue(manifest["options"]["allow_untested_inputs"])
+        self.assertTrue(self.calls[0][-1]["allow_untested_inputs"])
+        self.assertFalse(manifest["options"]["experimental_phh_reduction"])
+        self.assertTrue(manifest["options"]["experimental_phh_reduction_requested"])
+        self.assertEqual(manifest["options"]["verification_mode"], "per-stage-untested")
+
     def test_compatibility_and_explicit_features(self):
         manifest = self.run_build(["--compatibility", "--xrz", "--experimental-property-only-refresh",
                                    "--vendor-image", str(self.vendor)])

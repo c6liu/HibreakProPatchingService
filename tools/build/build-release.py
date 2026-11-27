@@ -91,6 +91,9 @@ def main():
                         help="Concurrent policy compiler processes (default: 2)")
     parser.add_argument("--strict-verification", action="store_true",
                         help="Run the full policy checks after each overlay")
+    parser.add_argument("--allow-untested-inputs", action="store_true",
+                        help="Allow full release features with non-tested GSI/vendor inputs; "
+                             "structural and policy compilation checks still apply")
     parser.add_argument("--output-root", type=Path, default=ROOT / "build",
                         help="Directory for a new timestamped build (default: build/)")
     args = parser.parse_args()
@@ -98,12 +101,21 @@ def main():
                  "experimental_property_only_refresh", "init_eink_bridge", "enforcing_migration"):
         if getattr(args, name) is None:
             setattr(args, name, not args.compatibility)
+    requested_phh_reduction = args.experimental_phh_reduction
+    if (args.allow_untested_inputs and args.experimental_phh_reduction and
+            sha256(args.gsi) != GSI_SHA256):
+        args.experimental_phh_reduction = False
+        print("WARNING: The 70-grant PHH reduction is byte-specific to EvoX and was skipped "
+              "for untested GSI input; the rest of the release features remain enabled.", flush=True)
     if args.enforcing_migration and not args.init_eink_bridge:
         parser.error("The enforcing migration requires --init-eink-bridge")
-    if args.init_eink_bridge and not all((args.ir, args.xrz, args.experimental_phh_reduction,
-                                           args.experimental_property_only_refresh)):
-        parser.error("The tested init bridge requires --ir, --xrz, --experimental-phh-reduction "
-                     "and --experimental-property-only-refresh; use --compatibility to disable tested defaults")
+    required_bridge_features = (args.ir, args.xrz, args.experimental_property_only_refresh)
+    if not args.allow_untested_inputs:
+        required_bridge_features += (args.experimental_phh_reduction,)
+    if args.init_eink_bridge and not all(required_bridge_features):
+        parser.error("The tested init bridge requires --ir, --xrz, "
+                     "--experimental-property-only-refresh and, unless --allow-untested-inputs is used, "
+                     "--experimental-phh-reduction; use --compatibility to disable tested defaults")
     if args.built_apk is None:
         args.source_apk = True
 
@@ -124,11 +136,15 @@ def main():
             if not (args.aosp_headers / header).is_file():
                 parser.error(f"Missing AOSP header: {args.aosp_headers / header}")
     if args.init_eink_bridge:
-        if sha256(args.gsi) != GSI_SHA256 or sha256(args.vendor_image) != VENDOR_SHA256:
+        if (not args.allow_untested_inputs and
+                (sha256(args.gsi) != GSI_SHA256 or sha256(args.vendor_image) != VENDOR_SHA256)):
             parser.error("Tested bridge/migration defaults require the exact tested GSI and vendor; "
-                         "use --compatibility for other images")
+                         "use --compatibility or explicitly opt in with --allow-untested-inputs")
         if args.ndk is None:
             parser.error("--ndk or ANDROID_NDK_HOME is required for the tested bridge")
+    if args.allow_untested_inputs:
+        print("WARNING: Full release input identity and fingerprint checks are disabled; "
+              "this image is untested and must not be distributed as a verified build.", flush=True)
     output_root = args.output_root.resolve()
     for path in (args.gsi, args.built_apk, args.vendor_image,
                  args.aosp_headers, args.ndk, output_root):
@@ -190,15 +206,18 @@ def main():
             "source_apk": args.source_apk, "reuse_built_apk": args.built_apk is not None,
             "experimental_property_only_refresh": args.experimental_property_only_refresh,
             "experimental_phh_reduction": args.experimental_phh_reduction,
+            "experimental_phh_reduction_requested": requested_phh_reduction,
             "init_eink_bridge": args.init_eink_bridge,
             "enforcing_eink_and_display": args.enforcing_migration,
             "policy_jobs": args.policy_jobs,
             "strict_verification": args.strict_verification,
+            "allow_untested_inputs": args.allow_untested_inputs,
             "verification_mode": (
-                "combined" if not args.strict_verification and all((
+                ("combined-untested" if args.allow_untested_inputs else "combined")
+                if not args.strict_verification and all((
                     args.ir, args.xrz, args.experimental_phh_reduction,
                     args.init_eink_bridge, args.enforcing_migration,
-                )) else "per-stage"
+                )) else ("per-stage-untested" if args.allow_untested_inputs else "per-stage")
             ),
         },
         "inputs": {
@@ -260,6 +279,7 @@ def main():
             bridge=args.init_eink_bridge, enforcing=args.enforcing_migration,
             parallel_compile=args.policy_jobs > 1,
             strict_verification=args.strict_verification,
+            allow_untested_inputs=args.allow_untested_inputs,
             report=manifest["stages"],
         )
         os.link(working_image, final_image)

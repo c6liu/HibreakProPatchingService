@@ -44,6 +44,8 @@ class TestedStageTests(unittest.TestCase):
                 vendor.write_bytes(b"other")
                 with self.assertRaisesRegex(ValueError, "exact tested GSI and vendor"):
                     tested_stages.validate_rebuild(source, vendor, gsi, "base")
+                tested_stages.validate_rebuild(
+                    source, vendor, gsi, "base", allow_untested_inputs=True)
 
     def test_unexpected_product_mapping_is_rejected(self):
         with tempfile.TemporaryDirectory() as directory:

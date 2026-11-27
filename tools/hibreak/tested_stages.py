@@ -74,15 +74,17 @@ def sha256(path):
     return digest.hexdigest()
 
 
-def validate_rebuild(source, vendor, gsi, stage):
-    if sha256(gsi) != GSI_SHA256 or sha256(vendor) != VENDOR_SHA256:
+def validate_rebuild(source, vendor, gsi, stage, *, allow_untested_inputs=False):
+    if (not allow_untested_inputs and
+            (sha256(gsi) != GSI_SHA256 or sha256(vendor) != VENDOR_SHA256)):
         raise ValueError("Enforcing rebuild requires the exact tested GSI and vendor images")
     validate_metadata(source, stage)
     with tempfile.TemporaryDirectory(prefix="hibreak-stage-check-") as directory:
         work = Path(directory)
         if image.image_exists(source, "system/product/etc/selinux/mapping/31.0.compat.cil"):
             raise ValueError(f"Unverified {stage} image component: product mapping compatibility policy")
-        for index, (path, expected) in enumerate({**COMMON, **STAGES[stage]}.items()):
-            actual = sha256(image.extract(source, path, work / str(index)))
-            if actual != expected:
-                raise ValueError(f"Unverified {stage} image component: {path}")
+        if not allow_untested_inputs:
+            for index, (path, expected) in enumerate({**COMMON, **STAGES[stage]}.items()):
+                actual = sha256(image.extract(source, path, work / str(index)))
+                if actual != expected:
+                    raise ValueError(f"Unverified {stage} image component: {path}")

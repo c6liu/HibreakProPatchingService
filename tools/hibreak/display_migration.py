@@ -83,7 +83,7 @@ def add_contexts(platform, other):
     return platform.rstrip("\n") + "\n\n# experimental display helper state\n" + additions
 
 
-def validate_display_policy(candidate, original_system):
+def validate_display_policy(candidate, original_system, *, allow_existing_phh_writer=False):
     from setools import TERuleQuery
     from setools.exception import RuleNotConditional
 
@@ -97,7 +97,10 @@ def validate_display_policy(candidate, original_system):
         raise ValueError("Unexpected generic system property access change")
     state_permissions = effective_permissions(candidate, "hibreak_display_state_prop", TERuleQuery, RuleNotConditional)
     writers = {src for src, cls, perm in state_permissions if cls == "property_service" and perm == "set"}
-    if writers != {"init", "hibreak_display"}:
+    expected_writers = {"init", "hibreak_display"}
+    if allow_existing_phh_writer:
+        expected_writers.add("phhsu_daemon")
+    if writers != expected_writers:
         raise ValueError(f"Unexpected display state property writers: {sorted(writers)}")
     for src, target, cls, permission in (
         ("init", "hibreak_display", "process", "transition"),
@@ -119,7 +122,8 @@ def validate_display_policy(candidate, original_system):
             raise ValueError(f"Missing helper grant {src}->{target}:{cls} {permission}")
 
 
-def prepare(source, vendor, work, compiler, *, parallel_compile=False):
+def prepare(source, vendor, work, compiler, *, parallel_compile=False,
+            allow_existing_phh_writer=False):
     from setools import SELinuxPolicy, TERuleQuery
     from setools.exception import RuleNotConditional
 
@@ -168,7 +172,8 @@ def prepare(source, vendor, work, compiler, *, parallel_compile=False):
     if STATE_LABEL not in (work / "display.contexts").read_text():
         raise ValueError("Compiler did not validate display property context")
     candidate = SELinuxPolicy(str(work / "display.policy"))
-    validate_display_policy(candidate, original_system)
+    validate_display_policy(candidate, original_system,
+                            allow_existing_phh_writer=allow_existing_phh_writer)
     print(f"Policy: {len(baseline)} existing diagnostic blocks; none added "
           f"({dict(Counter(block.split()[0] for block in baseline))}).", flush=True)
     digest = eink_image.policy_digest(inputs, vendor, work)

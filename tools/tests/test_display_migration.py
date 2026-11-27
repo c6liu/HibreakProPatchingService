@@ -169,9 +169,14 @@ class DisplayMigrationTests(unittest.TestCase):
                             ValueError, f"Missing helper grant surfaceflinger->hibreak_display:{cls}"):
                         migration.validate_display_policy(policy, baseline)
             query.side_effect = None
-            permissions["hibreak_display_state_prop"].add(("untrusted_app", "property_service", "set"))
+            permissions["hibreak_display_state_prop"].add(("phhsu_daemon", "property_service", "set"))
+            migration.validate_display_policy(policy, baseline, allow_existing_phh_writer=True)
             with self.assertRaisesRegex(ValueError, "Unexpected display state property writers"):
                 migration.validate_display_policy(policy, baseline)
+            permissions["hibreak_display_state_prop"].remove(("phhsu_daemon", "property_service", "set"))
+            permissions["hibreak_display_state_prop"].add(("untrusted_app", "property_service", "set"))
+            with self.assertRaisesRegex(ValueError, "Unexpected display state property writers"):
+                migration.validate_display_policy(policy, baseline, allow_existing_phh_writer=True)
             permissions["hibreak_display_state_prop"].remove(("untrusted_app", "property_service", "set"))
             query.return_value = SimpleNamespace(results=lambda: [])
             with self.assertRaisesRegex(ValueError, "Missing helper grant"):

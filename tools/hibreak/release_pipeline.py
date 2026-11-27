@@ -31,7 +31,8 @@ def install_files(target, work, files):
 
 
 def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
-          reduction, bridge, enforcing, report, parallel_compile=True, strict_verification=False):
+          reduction, bridge, enforcing, report, parallel_compile=True, strict_verification=False,
+          allow_untested_inputs=False):
     """Build a release image; output must be a new private temporary path."""
     patch = load("release_patch_gsi", "patch-gsi.py")
     tools = ["debugfs", "e2fsck", "resize2fs", "dumpe2fs", "sha256sum", "python3"]
@@ -46,6 +47,12 @@ def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
         if not path.is_file() or path.stat().st_size == 0:
             raise ValueError(f"Missing input: {path}")
     patch.validate_paths((gsi, output, apk, daemon, vendor, hal, ROOT, Path(tempfile.gettempdir())))
+
+    def validate_stage(source, name):
+        if allow_untested_inputs:
+            validate_rebuild(source, vendor, gsi, name, allow_untested_inputs=True)
+        else:
+            validate_rebuild(source, vendor, gsi, name)
 
     def stage(name, function):
         started = time.monotonic()
@@ -63,7 +70,8 @@ def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
             prepared = []
             stage("prepare-combined-policy", lambda: prepared.append(
                 final_policy.prepare(output, gsi, vendor, hal, daemon, compiler, root, load,
-                                     parallel_compile=parallel_compile)))
+                                     parallel_compile=parallel_compile,
+                                     allow_untested_inputs=allow_untested_inputs)))
             stage("finalize-image", lambda: image.shrink_and_check(output, strict_final=True))
             stage("verify-combined-policy", lambda: final_policy.verify(
                 output, vendor, compiler, root, prepared[0], parallel_compile=parallel_compile))
@@ -133,7 +141,7 @@ def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
             def apply_bridge():
                 module = eink_bridge
                 scratch = work("bridge")
-                validate_rebuild(output, vendor, gsi, "base")
+                validate_stage(output, "base")
                 files = module.prepare_bridge(output, vendor, scratch, compiler,
                                               parallel_compile=parallel_compile)
                 path = "system/etc/init/hibreak-init-eink-bridge.rc"
@@ -151,7 +159,7 @@ def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
             def apply_daemon():
                 module = eink_migration
                 scratch = work("eink")
-                validate_rebuild(output, vendor, gsi, "bridge")
+                validate_stage(output, "bridge")
                 platform, properties, inputs = module.migration.validate(
                     output, vendor, scratch, compiler, True, True, parallel_compile=parallel_compile)
                 contexts = scratch / "contexts"
@@ -177,9 +185,10 @@ def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
             def apply_display():
                 module = display_migration
                 scratch = work("display")
-                validate_rebuild(output, vendor, gsi, "daemon")
+                validate_stage(output, "daemon")
                 platform, contexts, init, aod, digest = module.prepare(
-                    output, vendor, scratch, compiler, parallel_compile=parallel_compile)
+                    output, vendor, scratch, compiler, parallel_compile=parallel_compile,
+                    allow_existing_phh_writer=allow_untested_inputs and not reduction)
                 install_files(output, scratch, (
                     (platform, f"{image.POLICY}/plat_sepolicy.cil", "0100644", SYSTEM),
                     (contexts, module.PROPERTY_CONTEXTS, "0100644", SYSTEM),

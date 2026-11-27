@@ -18,7 +18,8 @@ def validate_final_conflicts(baseline, conflicts):
         raise ValueError("Combined policy adds neverallow diagnostics:\n" + "\n".join(sorted(added)))
 
 
-def prepare(target, gsi, vendor, hal, daemon, compiler, work, load, *, parallel_compile):
+def prepare(target, gsi, vendor, hal, daemon, compiler, work, load, *, parallel_compile,
+            allow_untested_inputs=False):
     from setools import SELinuxPolicy, TERuleQuery
     from setools.exception import RuleNotConditional
 
@@ -115,7 +116,8 @@ def prepare(target, gsi, vendor, hal, daemon, compiler, work, load, *, parallel_
     ):
         install(source, destination)
     install(hal, "system/lib64/consumerir.hxd.so", label="u:object_r:hibreak_ir_hal_file:s0")
-    validate_rebuild(target, vendor, gsi, "base")
+    validate_rebuild(target, vendor, gsi, "base",
+                     allow_untested_inputs=allow_untested_inputs)
 
     command = [compiler, "-m", "-M", "true", "-G", "-c", "30",
                *map(str, inputs), "-o", str(work / "baseline.policy"),
@@ -126,7 +128,8 @@ def prepare(target, gsi, vendor, hal, daemon, compiler, work, load, *, parallel_
         baseline_conflicts = neverallow_failures(subprocess.run(command, capture_output=True))
         image.run(*command, "-N")
     ordinary = sum(block.startswith("neverallow ") for block in baseline_conflicts)
-    if (ordinary, len(baseline_conflicts) - ordinary) != (371, 15):
+    if (not allow_untested_inputs and
+            (ordinary, len(baseline_conflicts) - ordinary) != (371, 15)):
         raise ValueError("Unexpected reduced GSI/vendor neverallow diagnostics")
     before_bridge = SELinuxPolicy(str(work / "baseline.policy"))
     removed_xrz = xrz_baseline - permissions(before_bridge, "vendor_xrz_prop")
@@ -150,7 +153,8 @@ def prepare(target, gsi, vendor, hal, daemon, compiler, work, load, *, parallel_
         (ROOT / "tools/display/hibreak-init-eink-bridge.rc", "system/etc/init/hibreak-init-eink-bridge.rc"),
     ):
         install(source, destination)
-    validate_rebuild(target, vendor, gsi, "bridge")
+    validate_rebuild(target, vendor, gsi, "bridge",
+                     allow_untested_inputs=allow_untested_inputs)
     bridge_policy = compile_runtime("bridge")
     bridge_permissions = permissions(bridge_policy, migration.BRIDGE_TYPE)
     sysfs_file = {p for p in permissions(bridge_policy, "sysfs") if p[1] == "file"}
@@ -189,7 +193,8 @@ def prepare(target, gsi, vendor, hal, daemon, compiler, work, load, *, parallel_
     ):
         install(source, destination)
     install(daemon, eink_migration.EXEC_PATH, "0100755", eink_migration.EXEC_CONTEXT)
-    validate_rebuild(target, vendor, gsi, "daemon")
+    validate_rebuild(target, vendor, gsi, "daemon",
+                     allow_untested_inputs=allow_untested_inputs)
 
     property_contexts.write_text(display_migration.add_contexts(property_contexts.read_text(), others))
     init = image.extract(target, display_migration.INIT_PATH, work / "display.rc")

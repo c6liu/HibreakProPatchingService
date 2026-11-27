@@ -38,6 +38,19 @@ The working image is checked at migration boundaries against tested
 policy-critical components and service metadata. These checks are not a
 whole-image identity check. A different
 GSI or vendor fails explicitly instead of silently disabling features.
+
+Maintainers porting the full release pipeline to another GSI may explicitly
+add `--allow-untested-inputs`. This bypasses only exact GSI/vendor identity,
+intermediate component fingerprints, and the tested neverallow-count check.
+Policy compilation, structural checks, permission preservation, file metadata,
+and final filesystem verification remain enabled. The byte-specific PHH grant
+reduction is skipped when the GSI is not the tested EvoX image because its rule
+selection cannot be moved safely by line number. IR, XRZ, init bridge and the
+enforcing migrations can still run. The manifest records both the requested
+and applied PHH state, plus the override, and the builder prints a warning.
+Do not use this for a verified or redistributed build without separately
+documenting and validating the new GSI/vendor baseline.
+
 Use a Python interpreter with SETools, such as `/usr/bin/python3` where
 the system Python provides it.
 
