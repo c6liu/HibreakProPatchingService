@@ -104,7 +104,8 @@ def prepare(target, gsi, vendor, hal, daemon, compiler, work, load, *, parallel_
     platform.write_text(platform.read_text().rstrip("\n") + f"\n\n; {xrz.MARKER}\n" +
                         "\n".join(rules) + "\n")
     property_contexts.write_text(xrz.add_property_contexts(property_contexts.read_text(), others))
-    ext.write_bytes(phh.reduce_policy(ext.read_bytes()))
+    ext.write_bytes(phh.reduce_policy(
+        ext.read_bytes(), allow_untested_inputs=allow_untested_inputs))
     for source, destination in (
         (platform, f"{image.POLICY}/plat_sepolicy.cil"),
         (mapping, xrz.MAPPING),

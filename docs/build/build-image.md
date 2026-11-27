@@ -43,11 +43,13 @@ Maintainers porting the full release pipeline to another GSI may explicitly
 add `--allow-untested-inputs`. This bypasses only exact GSI/vendor identity,
 intermediate component fingerprints, and the tested neverallow-count check.
 Policy compilation, structural checks, permission preservation, file metadata,
-and final filesystem verification remain enabled. The byte-specific PHH grant
-reduction is skipped when the GSI is not the tested EvoX image because its rule
-selection cannot be moved safely by line number. IR, XRZ, init bridge and the
-enforcing migrations can still run. The manifest records both the requested
-and applied PHH state, plus the override, and the builder prints a warning.
+and final filesystem verification remain enabled. The PHH reduction matches
+the exact 70 canonical `phhsu_daemon` grants by CIL rule fingerprint rather
+than by line number. A non-tested GSI must contain every rule exactly once at
+the expected multiplicity and must add no neverallow diagnostics. IR, XRZ,
+init bridge and the enforcing migrations can then run. The manifest records
+both the requested and applied PHH state, plus the override, and the builder
+prints a warning.
 Do not use this for a verified or redistributed build without separately
 documenting and validating the new GSI/vendor baseline.
 
@@ -213,9 +215,13 @@ successful Binder reply without state readback is not considered success.
 ### Experimental PHH grant reduction
 
 The default build applies the exact 70-grant host experiment after IR and XRZ,
-before the bridge and enforcing migrations. It requires `--vendor-image` and `--secilc`, accepts
-only the byte-identical EvoX 11.11 20260920 system-ext policy, and rejects a
-merge that does not produce 371 ordinary plus 15 extended conflicts.
+before the bridge and enforcing migrations. It requires `--vendor-image` and
+`--secilc`. The exact EvoX 11.11 20260920 policy must produce 371 ordinary plus
+15 extended conflicts. For a maintainer-controlled port,
+`--allow-untested-inputs` matches all 70 canonical `phhsu_daemon` grant texts by
+fingerprint, rejects missing or extra matches, and requires that no new
+neverallow constraint appears after removal. This permits a different policy
+layout but does not establish device compatibility.
 The final image remains `HiBreakPro-release.img`; the manifest explicitly
 records the experimental option and reduction-tool checksum.
 

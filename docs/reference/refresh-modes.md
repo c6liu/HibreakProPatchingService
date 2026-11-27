@@ -65,6 +65,30 @@ and the following HWC values are flags or effects, not standalone refresh modes:
 The correct flag combinations and their behavior on the GSI have not been
 verified; do not assume they can be used as global mode values.
 
+## KOReader comparison
+
+The pinned
+[`sunxi_kobo_h.lua`](https://github.com/koreader/koreader-base/blob/99578f7921fa63e326f9efdeca0c43c3897785d0/ffi/sunxi_kobo_h.lua)
+from KOReader defines the same low-level values for INIT, DU, GC16, GC4, A2,
+GL16, GLR16, GLD16, GU16 and AUTO. This supports a common E Ink/Sunxi-style
+waveform bit namespace rather than merely similar names. It also calls 136
+`EINK_CLEAR_MODE` (the HiBreak table calls it GU4), and matches 1024 as
+`EINK_PARTIAL_MODE` rather than `EINK_RECT_MODE`.
+
+The Sunxi enum also exposes composite modes absent from the stock HiBreak table:
+GCK16 (144), GLK16 (148), GC4L (140) and GCC16 (160). Conversely, HiBreak adds
+HD, NORMAL, FAST and the stock UI's REGAL/HYPER values. Their repeated low-level
+values are useful evidence for interpreting the bit patterns, but the source
+headers belong to different display stacks.
+
+In particular, HiBreak's HD_256 value `0x800000b1` is exactly plain HD 177 plus
+`0x80000000`. That same high bit is named `EINK_NO_MERGE` by the Sunxi enum and
+`DITHER_256_EFFECT` by the HiBreak HWC headers. The shared bit position is a
+strong clue, but not proof that the two drivers apply identical behavior.
+Other bit names collide too: Sunxi's NEGATIVE/REGAL/GAMMA_CORRECT/MONOCHROME
+correspond numerically to HiBreak's SURFACEVIEW/HOME/MULTI_DAMAGE/INPUT_METHOD.
+Treat those names as implementation-specific until verified on the device.
+
 The stock dialog lists **HD 256, Regal, Fast, Extreme, Hyper**. The patched app
 uses the order **HD, Regal, Fast, Extreme, Hyper**:
 

@@ -102,16 +102,10 @@ def main():
         if getattr(args, name) is None:
             setattr(args, name, not args.compatibility)
     requested_phh_reduction = args.experimental_phh_reduction
-    if (args.allow_untested_inputs and args.experimental_phh_reduction and
-            sha256(args.gsi) != GSI_SHA256):
-        args.experimental_phh_reduction = False
-        print("WARNING: The 70-grant PHH reduction is byte-specific to EvoX and was skipped "
-              "for untested GSI input; the rest of the release features remain enabled.", flush=True)
     if args.enforcing_migration and not args.init_eink_bridge:
         parser.error("The enforcing migration requires --init-eink-bridge")
-    required_bridge_features = (args.ir, args.xrz, args.experimental_property_only_refresh)
-    if not args.allow_untested_inputs:
-        required_bridge_features += (args.experimental_phh_reduction,)
+    required_bridge_features = (args.ir, args.xrz, args.experimental_phh_reduction,
+                                args.experimental_property_only_refresh)
     if args.init_eink_bridge and not all(required_bridge_features):
         parser.error("The tested init bridge requires --ir, --xrz, "
                      "--experimental-property-only-refresh and, unless --allow-untested-inputs is used, "

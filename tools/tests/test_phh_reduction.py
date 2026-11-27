@@ -50,26 +50,39 @@ class PhhReductionTests(unittest.TestCase):
                    "(allow phhsu_daemon property_type (property_service (set)))\n"
                    "(neverallow a b (file (read)))\n"
                    "(allow shell b (file (read)))\n").encode()
-        digest = overlay.hashlib.sha256(content).hexdigest()
-        with mock.patch.object(overlay, "EXT_SHA256", digest), \
-                mock.patch.object(overlay, "REMOVED_LINES", frozenset((2,))):
-            reduced = overlay.reduce_policy(content)
+        rule_hash = overlay.hashlib.sha256(content.splitlines()[1]).hexdigest()
+        with mock.patch.object(overlay, "REMOVED_RULE_SHA256", (rule_hash,)):
+            reduced = overlay.reduce_policy(content, allow_untested_inputs=True)
         self.assertEqual(reduced, content.replace(
             b"(allow phhsu_daemon property_type (property_service (set)))\n",
             b"; experiment removed grant\n",
         ))
-        for number in (1, 3, 4):
-            with mock.patch.object(overlay, "EXT_SHA256", digest), \
-                    mock.patch.object(overlay, "REMOVED_LINES", frozenset((number,))):
+        for line in (content.splitlines()[0], content.splitlines()[2], content.splitlines()[3]):
+            invalid_hash = overlay.hashlib.sha256(line).hexdigest()
+            with mock.patch.object(overlay, "REMOVED_RULE_SHA256", (invalid_hash,)):
                 with self.assertRaisesRegex(ValueError, "Unexpected PHH grant"):
-                    overlay.reduce_policy(content)
+                    overlay.reduce_policy(content, allow_untested_inputs=True)
+
+    def test_untested_layout_rejects_missing_or_duplicate_grants(self):
+        rule = b"(allow phhsu_daemon property_type (property_service (set)))\n"
+        rule_hash = overlay.hashlib.sha256(rule.rstrip(b"\n")).hexdigest()
+        with mock.patch.object(overlay, "REMOVED_RULE_SHA256", (rule_hash, rule_hash)):
+            reduced = overlay.reduce_policy(rule * 2, allow_untested_inputs=True)
+            self.assertEqual(reduced, b"; experiment removed grant\n" * 2)
+            with self.assertRaisesRegex(ValueError, "missing=1"):
+                overlay.reduce_policy(rule, allow_untested_inputs=True)
+            with self.assertRaisesRegex(ValueError, "unexpected=1"):
+                overlay.reduce_policy(rule * 3, allow_untested_inputs=True)
 
     def test_unexpected_conflict_count_is_rejected_before_runtime_compile(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             ext = work / "ext.cil"
             ext.write_bytes(b"fixture")
-            with mock.patch.object(overlay, "prepare_ir_policy", return_value=(None, None, [ext])), \
+            def prepare(*args, **kwargs):
+                kwargs["diagnostics_out"].append(set())
+                return None, None, [ext]
+            with mock.patch.object(overlay, "prepare_ir_policy", side_effect=prepare), \
                     mock.patch.object(overlay, "reduce_policy", return_value=b"reduced"), \
                     mock.patch.object(overlay.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, b"", b"")), \
                     mock.patch.object(overlay.image, "run") as runtime:

@@ -90,9 +90,9 @@ class ReleaseBuildTests(unittest.TestCase):
         manifest = self.run_build([*self.device_inputs(), "--allow-untested-inputs"])
         self.assertTrue(manifest["options"]["allow_untested_inputs"])
         self.assertTrue(self.calls[0][-1]["allow_untested_inputs"])
-        self.assertFalse(manifest["options"]["experimental_phh_reduction"])
+        self.assertTrue(manifest["options"]["experimental_phh_reduction"])
         self.assertTrue(manifest["options"]["experimental_phh_reduction_requested"])
-        self.assertEqual(manifest["options"]["verification_mode"], "per-stage-untested")
+        self.assertEqual(manifest["options"]["verification_mode"], "combined-untested")
 
     def test_compatibility_and_explicit_features(self):
         manifest = self.run_build(["--compatibility", "--xrz", "--experimental-property-only-refresh",

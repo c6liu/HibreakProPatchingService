@@ -129,8 +129,9 @@ def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
             def apply_reduction():
                 module = load("release_phh", "add-phh-reduction-to-gsi.py")
                 scratch = work("phh")
-                files = module.prepare_reduction(output, vendor, scratch, compiler,
-                                                 parallel_compile=parallel_compile)
+                files = module.prepare_reduction(
+                    output, vendor, scratch, compiler, parallel_compile=parallel_compile,
+                    allow_untested_inputs=allow_untested_inputs)
                 destinations = (module.EXT_POLICY, f"{image.POLICY}/plat_sepolicy_and_mapping.sha256")
                 if len(files) != len(destinations):
                     raise ValueError("Expected exactly two PHH policy inputs")
