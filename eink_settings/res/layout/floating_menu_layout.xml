@@ -79,6 +79,16 @@
                 android:text="@string/regal" />
 
             <com.google.android.material.button.MaterialButton
+                android:id="@+id/experimental_a2"
+                style="@style/MenuButtonStyle"
+                android:layout_weight="1"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_marginEnd="5dp"
+                android:visibility="gone"
+                android:text="@string/a2" />
+
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/button3"
                 style="@style/MenuButtonStyle"
                 android:layout_weight="1"
@@ -104,57 +114,6 @@
                 android:layout_height="48dp"
                 android:text="@string/hyper" />
 
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
-            android:text="@string/experimental_refresh_modes"
-            android:textAlignment="center"
-            android:textAppearance="?attr/textAppearanceLabelMedium" />
-
-        <LinearLayout
-            android:id="@+id/experimental_refresh_modes"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:padding="5dp">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/experimental_hd"
-                style="@style/MenuButtonStyle"
-                android:layout_weight="1"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="5dp"
-                android:text="@string/hd_177_short" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/experimental_a2"
-                style="@style/MenuButtonStyle"
-                android:layout_weight="1"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="5dp"
-                android:text="@string/a2" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/experimental_gc16"
-                style="@style/MenuButtonStyle"
-                android:layout_weight="1"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:layout_marginEnd="5dp"
-                android:text="@string/gc16" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/experimental_auto"
-                style="@style/MenuButtonStyle"
-                android:layout_weight="1"
-                android:layout_width="0dp"
-                android:layout_height="48dp"
-                android:text="@string/auto_refresh_mode" />
         </LinearLayout>
 
         <LinearLayout

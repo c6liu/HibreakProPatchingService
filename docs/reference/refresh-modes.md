@@ -114,23 +114,16 @@ selections are preserved. Update the daemon in the image for this mapping to tak
 effect. Physical 256-level output on the GSI has not yet been verified.
 Hyper is a stock-exposed mode, not a guaranteed speed boost.
 
-The app also exposes four **experimental** global/per-app options while keeping
-the original saved indices unchanged:
+The app optionally exposes **A2 `16`** as an experimental global/per-app
+choice. It is disabled by default and uses saved index `6`, keeping all original
+indices `0–4` unchanged. When enabled, A2 is inserted between Regal and Fast in
+Default Refresh Mode, per-app selection, and the floating overlay. It uses the
+same daemon and enforcing init property bridge as the existing modes.
 
-| Experimental label | Driver value | Command | Saved value |
-|--------------------|--------------|---------|-------------|
-| HD 177 | 177 | `rm177` | 5 |
-| A2 | 16 | `rm16` | 6 |
-| GC16 | 4 | `rm4` | 7 |
-| Auto | 32768 | `rm32768` | 8 |
-
-These are available in Default Refresh Mode, per-app selection, and the
-floating overlay's Experimental Refresh Modes row. They use the same daemon
-and enforcing init property bridge as the existing modes. Physical behavior is
-not yet validated; return to a known working mode if a candidate produces poor
-contrast, tearing, or repeated full refreshes. Plain HD 177 is specifically
-for comparison with the existing HD/HD_256 entry. Auto delegates the waveform
-choice to the panel stack and is not necessarily a speed setting.
+Physical behavior is not yet validated; return to a known working mode if A2
+produces poor contrast, tearing, or repeated full refreshes. Plain HD 177,
+GC16 and stock Auto are not exposed as global/per-app options until separately
+verified.
 
 ## Changing modes over ADB
 

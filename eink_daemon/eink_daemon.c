@@ -447,14 +447,8 @@ void processCommand(const char* command) {
         applyRefreshMode("179");
     } else if (strcmp(command, "h") == 0) {
         applyRefreshMode("183");
-    } else if (strcmp(command, "rm177") == 0) {
-        applyRefreshMode("177");
     } else if (strcmp(command, "rm16") == 0) {
         applyRefreshMode("16");
-    } else if (strcmp(command, "rm4") == 0) {
-        applyRefreshMode("4");
-    } else if (strcmp(command, "rm32768") == 0) {
-        applyRefreshMode("32768");
     } else if (strcmp(command, "dpad_up") == 0) {
         sendDpadKey("19");
     } else if (strcmp(command, "dpad_down") == 0) {

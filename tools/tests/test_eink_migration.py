@@ -43,7 +43,7 @@ vendor. u:object_r:vendor_default_prop:s0
     def test_bridge_only_writes_existing_destinations_with_validated_values(self):
         rc = (ROOT / "tools/display/hibreak-eink-control.rc").read_text()
         actions = re.findall(r"^on property:(\S+)=(\S+)\n    setprop (\S+) (\S+)$", rc, re.M)
-        self.assertEqual(len(actions), 12)
+        self.assertEqual(len(actions), 9)
         self.assertEqual({request for request, _, _, _ in actions}, set(migration.DESTINATIONS))
         for request, trigger, destination, value in actions:
             self.assertEqual(destination, migration.DESTINATIONS[request])

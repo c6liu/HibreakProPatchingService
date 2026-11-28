@@ -114,6 +114,7 @@ class EinkAccessibilityService : AccessibilityService(),
         commandRunner =
             UnixSocketCommandRunner()
         sharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
+        BrightnessManager.disableAdaptiveBrightnessOnce(this, sharedPreferences)
         ButtonActionSettings.migrateScreenOffClear(this)
         sharedPreferences.registerOnSharedPreferenceChangeListener(this)
         refreshModeManager = RefreshModeManager(
@@ -313,20 +314,11 @@ class EinkAccessibilityService : AccessibilityService(),
                         refreshModeManager.changeMode(RefreshMode.HYPER)
                         updateButtons(refreshModeManager.currentMode)
                     }
-                    experimentalHd.setOnClickListener {
-                        refreshModeManager.changeMode(RefreshMode.HD_177)
-                        updateButtons(refreshModeManager.currentMode)
-                    }
+                    experimentalA2.visibility = if (
+                        sharedPreferences.getBoolean("experimental_a2_refresh_mode", false)
+                    ) View.VISIBLE else View.GONE
                     experimentalA2.setOnClickListener {
                         refreshModeManager.changeMode(RefreshMode.A2)
-                        updateButtons(refreshModeManager.currentMode)
-                    }
-                    experimentalGc16.setOnClickListener {
-                        refreshModeManager.changeMode(RefreshMode.GC16)
-                        updateButtons(refreshModeManager.currentMode)
-                    }
-                    experimentalAuto.setOnClickListener {
-                        refreshModeManager.changeMode(RefreshMode.AUTO)
                         updateButtons(refreshModeManager.currentMode)
                     }
 
@@ -451,6 +443,16 @@ class EinkAccessibilityService : AccessibilityService(),
 
             "force_accent_color", "color_scheme_type", "accent_color_preset", "accent_custom_gray" -> {
                 sharedPreferences?.let { updateColorScheme(it) }
+            }
+
+            "experimental_a2_refresh_mode" -> {
+                menuBinding?.experimentalA2?.visibility =
+                    if (sharedPreferences?.getBoolean("experimental_a2_refresh_mode", false) == true)
+                        View.VISIBLE else View.GONE
+                if (sharedPreferences?.getBoolean("experimental_a2_refresh_mode", false) != true &&
+                    refreshModeManager.currentMode == RefreshMode.A2) {
+                    refreshModeManager.changeMode(RefreshMode.SPEED)
+                }
             }
 
             BrightnessManager.PREF_NATIVE_MODE -> {

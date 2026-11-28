@@ -201,9 +201,8 @@ class MaterialAndKeyTest {
                 assertEquals(iconTint, icon.imageTintList?.defaultColor)
             }
             val buttons = listOf(
-                binding.button1, binding.button2, binding.button3, binding.button4,
-                binding.button5, binding.experimentalHd, binding.experimentalA2,
-                binding.experimentalGc16, binding.experimentalAuto
+                binding.button1, binding.button2, binding.experimentalA2,
+                binding.button3, binding.button4, binding.button5
             )
             assertTrue(buttons.all { it is MaterialButton })
             assertTrue(binding.autoRefresh is MaterialSwitch)
@@ -214,9 +213,8 @@ class MaterialAndKeyTest {
             assertEquals(android.view.View.GONE, binding.root.visibility)
             binding.root.visibility = android.view.View.VISIBLE
             for ((index, mode) in listOf(
-                RefreshMode.SMOOTH, RefreshMode.CLEAR, RefreshMode.BALANCED, RefreshMode.SPEED,
-                RefreshMode.HYPER, RefreshMode.HD_177, RefreshMode.A2, RefreshMode.GC16,
-                RefreshMode.AUTO
+                RefreshMode.SMOOTH, RefreshMode.CLEAR, RefreshMode.A2, RefreshMode.BALANCED,
+                RefreshMode.SPEED, RefreshMode.HYPER
             ).withIndex()) {
                 binding.updateButtons(mode)
                 for ((buttonIndex, button) in buttons.withIndex()) {
@@ -239,7 +237,9 @@ class MaterialAndKeyTest {
                 as SettingsActivity.SettingsFragment
             for (key in listOf(
                 "camera_live_refresh", "allow_custom_broadcast",
-                "refresh_on_lock", "disable_perapprefresh", "force_accent_color"
+                "refresh_on_lock", "disable_perapprefresh",
+                "experimental_a2_refresh_mode", "frontlight_native_brightness",
+                "force_accent_color"
             )) {
                 val preference = requireNotNull(fragment.findPreference<SwitchPreferenceCompat>(key))
                 assertEquals(R.layout.preference_material_switch, preference.widgetLayoutResource)
@@ -249,7 +249,7 @@ class MaterialAndKeyTest {
                 assertTrue(widget is MaterialSwitch)
             }
             assertEquals(null, fragment.findPreference<SwitchPreferenceCompat>("aod_invert"))
-            assertEquals(9, RefreshMode.entries.size)
+            assertEquals(6, RefreshMode.entries.size)
             assertFalse(prefs.getBoolean("force_accent_color", true))
         } finally {
             controller.pause().stop().destroy()

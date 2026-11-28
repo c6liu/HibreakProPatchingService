@@ -11,10 +11,7 @@ enum class RefreshMode(val command: String, val mode: Int) {
     SMOOTH(Commands.SPEED_SMOOTH, 2),
     SPEED(Commands.SPEED_FAST, 3),
     HYPER(Commands.SPEED_HYPER, 4),
-    HD_177(Commands.REFRESH_HD_177, 5),
-    A2(Commands.REFRESH_A2, 6),
-    GC16(Commands.REFRESH_GC16, 7),
-    AUTO(Commands.REFRESH_AUTO, 8);
+    A2(Commands.REFRESH_A2, 6);
 
     companion object {
         fun fromInt(value: Int) = entries.firstOrNull { it.mode == value } ?: SMOOTH
@@ -35,7 +32,7 @@ class RefreshModeManager(
     private var currentClassifier = ""
 
     private fun defaultRefreshMode() =
-        requireNotNull(sharedPreferences.getString("refresh_setting", "1")).toInt()
+        requireNotNull(sharedPreferences.getString("refresh_setting", "3")).toInt()
     fun onAppChange(packageName: String) = packageName.run {
         if (this != currentClassifier) {
             currentClassifier = this

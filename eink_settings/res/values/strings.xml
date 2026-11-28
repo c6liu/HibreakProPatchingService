@@ -7,15 +7,8 @@
     <string name="hd">HD</string>
     <string name="extreme">Extreme</string>
     <string name="hyper">Hyper</string>
-    <string name="experimental_hd_177">HD 177 (Experimental)</string>
-    <string name="experimental_a2">A2 (Experimental)</string>
-    <string name="experimental_gc16">GC16 (Experimental)</string>
-    <string name="experimental_auto">Auto (Experimental)</string>
-    <string name="hd_177_short">HD 177</string>
     <string name="a2">A2</string>
-    <string name="gc16">GC16</string>
-    <string name="auto_refresh_mode">Auto</string>
-    <string name="experimental_refresh_modes">Experimental Refresh Modes</string>
+    <string name="experimental_a2_refresh_mode">Enable A2 Experimental Refresh Mode</string>
     <string name="refresh_mode">Refresh Mode</string>
     <string name="frontlight_controls">Frontlight Controls</string>
     <string name="warm_frontlight">Warm Frontlight</string>

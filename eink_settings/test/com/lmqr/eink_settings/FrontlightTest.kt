@@ -229,6 +229,23 @@ class FrontlightTest {
     }
 
     @Test
+    fun adaptiveBrightnessIsDisabledOnceAndLaterChangesArePreserved() {
+        val resolver = RuntimeEnvironment.application.contentResolver
+        Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
+            Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC)
+
+        BrightnessManager.disableAdaptiveBrightnessOnce(RuntimeEnvironment.application, prefs)
+        assertEquals(Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL,
+            Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE))
+
+        Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE,
+            Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC)
+        BrightnessManager.disableAdaptiveBrightnessOnce(RuntimeEnvironment.application, prefs)
+        assertEquals(Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC,
+            Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS_MODE))
+    }
+
+    @Test
     fun modesOwnTheLightsExclusivelyAndPreserveIndependentValues() {
         val runner = RecordingRunner()
         val source = FakeSource(0.5f)

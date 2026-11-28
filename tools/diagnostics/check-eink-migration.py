@@ -26,7 +26,7 @@ DESTINATIONS = {
 }
 VALUE_TYPES = {
     "sys.hibreak.request.refresh_mode": ("enum", "180", "178", "2147483825", "179", "183",
-                                      "177", "16", "4", "32768"),
+                                      "16"),
     "sys.hibreak.request.linevibrator_type": ("int",),
     "sys.hibreak.request.linevibrator_touch": ("int",),
     "sys.hibreak.request.wakeup_on_volume": ("int",),

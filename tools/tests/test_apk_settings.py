@@ -53,7 +53,7 @@ class SettingsResourceTests(unittest.TestCase):
         self.assertEqual(toolbar.get(ANDROID + "background"), "?attr/colorSurface")
         self.assertNotIn(ANDROID + "theme", toolbar.attrib)
         menu = ET.parse(ROOT / "eink_settings/res/layout/floating_menu_layout.xml").getroot()
-        self.assertEqual(len(menu.findall(".//com.google.android.material.button.MaterialButton")), 9)
+        self.assertEqual(len(menu.findall(".//com.google.android.material.button.MaterialButton")), 6)
         self.assertEqual(len(menu.findall(".//com.google.android.material.materialswitch.MaterialSwitch")), 3)
         for source in ("SettingsActivity.kt", "EinkAccessibilityService.kt"):
             text = (ROOT / "eink_settings/src/com/lmqr/eink_settings" / source).read_text()

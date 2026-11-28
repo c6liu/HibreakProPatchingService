@@ -14,17 +14,8 @@ on property:sys.hibreak.request.refresh_mode=179
 on property:sys.hibreak.request.refresh_mode=183
     setprop vendor.xrz.global_refresh_mode 183
 
-on property:sys.hibreak.request.refresh_mode=177
-    setprop vendor.xrz.global_refresh_mode 177
-
 on property:sys.hibreak.request.refresh_mode=16
     setprop vendor.xrz.global_refresh_mode 16
-
-on property:sys.hibreak.request.refresh_mode=4
-    setprop vendor.xrz.global_refresh_mode 4
-
-on property:sys.hibreak.request.refresh_mode=32768
-    setprop vendor.xrz.global_refresh_mode 32768
 
 on property:sys.hibreak.request.linevibrator_type=*
     setprop sys.linevibrator_type ${sys.hibreak.request.linevibrator_type}

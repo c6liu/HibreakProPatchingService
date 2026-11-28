@@ -1,6 +1,8 @@
 package com.lmqr.eink_settings
 
+import android.content.Context
 import android.content.SharedPreferences
+import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.core.content.edit
@@ -22,6 +24,18 @@ class BrightnessManager(
 ) {
     companion object {
         const val PREF_NATIVE_MODE = "frontlight_native_brightness"
+        private const val ADAPTIVE_BRIGHTNESS_INITIALIZED = "adaptive_brightness_initialized"
+
+        fun disableAdaptiveBrightnessOnce(context: Context, sharedPreferences: SharedPreferences) {
+            if (sharedPreferences.getBoolean(ADAPTIVE_BRIGHTNESS_INITIALIZED, false)) return
+            try {
+                Settings.System.putInt(context.contentResolver,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE,
+                    Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+                sharedPreferences.edit { putBoolean(ADAPTIVE_BRIGHTNESS_INITIALIZED, true) }
+            } catch (_: SecurityException) {
+            }
+        }
         private const val PREF_COLD_BRIGHTNESS = "cold_brightness_value"
         private const val PREF_WARM_BRIGHTNESS = "warm_brightness_value"
         private const val PREF_TEMPERATURE = "frontlight_temperature"
