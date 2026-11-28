@@ -106,8 +106,10 @@ host. Policy transformations and image writes remain ordered.
 
 ### Compatibility and opt-outs
 
-For RestlessOS `17.0.0-202611021750`, add
-`--composer-mode android17 --allow-untested-inputs` to the full release command.
+For RestlessOS `17.0.0-202611021750`, listed as an
+[experimental GSI](../reference/tested-baseline.md#experimental-gsi-support),
+add `--composer-mode android17 --allow-untested-inputs` to the full release
+command.
 Its GrapheneOS `2026102100` compositor uses AIDL transaction 67 for
 `forceClientComposition`; transaction 65 only schedules a frame. The default
 `--composer-mode evox` retains the tested EvoX transaction 65. Both boot and

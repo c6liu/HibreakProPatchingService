@@ -41,6 +41,20 @@ unsupported.
 
 Check other firmware/GSIs independently; do not assume compatibility.
 
+## Experimental GSI support
+
+| GSI | Status | Scope and build requirements |
+|-----|--------|-------------------------------|
+| EvoX `11.11` microG `20260920` | Tested baseline | Pinned raw image and vendor checksums above; full release pipeline. |
+| LineageOS `23.2` microG | Experimental | Display behavior was reported working, but the fully patched enforcing release has not been device-validated. Use `--allow-untested-inputs`. |
+| [RestlessOS](https://github.com/cawilliamson/treble_restlessos) `17.0.0-202611021750` | Experimental | Android 17/API 37, arm64 A/B ext4. Use `--composer-mode android17 --allow-untested-inputs`. Host policy checks and first-boot behavior do not establish full device support. |
+
+Experimental does not mean production-supported or verified for distribution.
+Use the original unmodified GSI and stock 3.1.6 vendor, keep recovery and the
+known-working image, and complete the device checks after installation. The
+RestlessOS profile selects its Android 17 SurfaceFlinger AIDL transaction and
+does not add an ADB key to release images.
+
 The previously tested LineageOS image omits `persist.sys.usb.config` from
 `system/build.prop`;
 the patcher adds the MTP default when missing. Its

@@ -35,7 +35,7 @@ Overview and order: [build/README.md](build/README.md).
 
 ## reference/ — how things work
 
-- [tested-baseline.md](reference/tested-baseline.md) — supported firmware/GSI inputs and scope
+- [tested-baseline.md](reference/tested-baseline.md) — tested and experimental firmware/GSI inputs and scope
 - [app-and-daemon.md](reference/app-and-daemon.md) — APK changes, controls, sysfs paths, limitations
 - [settings.md](reference/settings.md) — user-visible button, refresh, popup and AOD settings
 - [tools.md](reference/tools.md) — repository scripts and safety notes
