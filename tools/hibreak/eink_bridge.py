@@ -16,6 +16,16 @@ DISPLAY = ROOT / "tools/display"
 PLAT_CONTEXTS = f"{image.POLICY}/plat_property_contexts"
 
 
+def preservation_rules(old_file):
+    grouped = {}
+    for source, file_class, permission in old_file:
+        grouped.setdefault((source, file_class), set()).add(permission)
+    return [
+        f"(allow {source} hibreak_eink_bridge_debugfs ({file_class} ({' '.join(sorted(perms))})))"
+        for (source, file_class), perms in sorted(grouped.items())
+    ]
+
+
 def add_contexts(platform, other):
     entries = parse_contexts(PLAT_CONTEXTS, platform)
     for source, text in other:
@@ -40,8 +50,9 @@ def validate_bridge_policy(policy, old_file, *, enforcing=False):
 
     actual = effective_permissions(policy, "hibreak_eink_bridge_debugfs", TERuleQuery, RuleNotConditional)
     actual_file = {item for item in actual if item[1] == "file"}
-    expected = {("init", "file", "open"), ("init", "file", "write")}
-    if old_file - actual_file or actual_file - old_file != expected:
+    intended = {("init", "file", "open"), ("init", "file", "write")}
+    expected_additions = intended - old_file
+    if old_file - actual_file or actual_file - old_file != expected_additions:
         raise ValueError(f"Unexpected debugfs file permissions: lost={old_file - actual_file}, "
                          f"added={actual_file - old_file}")
     property_permissions = effective_permissions(policy, "hibreak_eink_bridge_prop",
@@ -101,8 +112,9 @@ def prepare_bridge(source, vendor, work, compiler, *, parallel_compile=False):
     command = [compiler, "-m", "-M", "true", "-G", "-c", "30", *map(str, inputs),
                "-o", str(work / "bridge.policy"), "-f", str(work / "bridge.contexts")]
     baseline = diagnostics[0]
-    platform.write_text(original.rstrip("\n") + "\n\n" +
-                        (DISPLAY / "hibreak-init-eink-bridge.cil").read_text())
+    bridge_cil = (DISPLAY / "hibreak-init-eink-bridge.cil").read_text()
+    bridge_cil += "\n" + "\n".join(preservation_rules(old_file)) + "\n"
+    platform.write_text(original.rstrip("\n") + "\n\n" + bridge_cil)
     changed = (compile_pair(command) if parallel_compile
                else neverallow_failures(subprocess.run(command, capture_output=True)))
     if changed - baseline:

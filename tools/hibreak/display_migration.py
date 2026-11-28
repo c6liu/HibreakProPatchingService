@@ -20,7 +20,9 @@ STATE_LABEL = "u:object_r:hibreak_display_state_prop:s0"
 LEGACY_NAMES = ("persist.sys.hibreak.aod_inverted", "persist.sys.hibreak.aod_setup")
 
 
-def migrate_init(text):
+def migrate_init(text, composer_mode="--aidl"):
+    if composer_mode not in ("--aidl", "--aidl-android17"):
+        raise ValueError("Unsupported display composer mode")
     old = "    seclabel u:r:phhsu_daemon:s0"
     if text.count(old) != 5:
         raise ValueError("Expected exactly five original display helper labels")
@@ -34,7 +36,7 @@ def migrate_init(text):
         original = f"service {service} /system/bin/{command}\n"
         if text.count(original) != 1:
             raise ValueError(f"Expected exactly one original display helper service: {service}")
-        mode = " --aidl" if service in ("hibreak_disable_hwc", "hibreak_wake_cycle") else ""
+        mode = f" {composer_mode}" if service in ("hibreak_disable_hwc", "hibreak_wake_cycle") else ""
         text = text.replace(original, f"service {service} /system/bin/sh /system/bin/{command}{mode}\n")
     return text.replace(old, "    seclabel u:r:hibreak_display:s0")
 
@@ -123,7 +125,7 @@ def validate_display_policy(candidate, original_system, *, allow_existing_phh_wr
 
 
 def prepare(source, vendor, work, compiler, *, parallel_compile=False,
-            allow_existing_phh_writer=False):
+            allow_existing_phh_writer=False, composer_mode="--aidl"):
     from setools import SELinuxPolicy, TERuleQuery
     from setools.exception import RuleNotConditional
 
@@ -147,7 +149,7 @@ def prepare(source, vendor, work, compiler, *, parallel_compile=False,
             raise ValueError(f"Missing {name} property contexts")
     contexts.write_text(add_contexts(contexts.read_text(), other))
     init = image.extract(source, INIT_PATH, work / "display.rc")
-    init.write_text(migrate_init(init.read_text()))
+    init.write_text(migrate_init(init.read_text(), composer_mode))
     aod = image.extract(source, AOD_PATH, work / "hibreak-aod.sh")
     aod.write_text(migrate_aod(aod.read_text()))
     image.run("sh", "-n", str(aod))

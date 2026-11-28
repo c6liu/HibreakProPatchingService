@@ -22,17 +22,18 @@ from tools.hibreak import image
 def usage():
     return (
         "Usage: patch-gsi.py <raw-ext4-gsi.img> <output.img> <standalone.apk> "
-        "<daemon> [adbkey.pub] [--release] [--root]"
+        "<daemon> [adbkey.pub] [--release] [--root] [--enable-first-boot-adb]"
     )
 
 
 def parse_arguments(arguments):
-    if len(arguments) < 4 or len(arguments) > 7:
+    if len(arguments) < 4 or len(arguments) > 8:
         raise ValueError(usage())
     source, output, apk, daemon = map(Path, arguments[:4])
     key = None
     release = False
     keep_root = False
+    enable_first_boot_adb = False
     for argument in arguments[4:]:
         if argument == "--release":
             if release:
@@ -42,13 +43,19 @@ def parse_arguments(arguments):
             if keep_root:
                 raise ValueError("Duplicate option: --root")
             keep_root = True
+        elif argument == "--enable-first-boot-adb":
+            if enable_first_boot_adb:
+                raise ValueError("Duplicate option: --enable-first-boot-adb")
+            enable_first_boot_adb = True
         elif key is None:
             key = Path(argument)
         else:
             raise ValueError(f"Unexpected argument: {argument}")
-    if release and key is not None:
+    if enable_first_boot_adb and key is None:
+        raise ValueError("--enable-first-boot-adb requires an ADB public key")
+    if not enable_first_boot_adb and release and key is not None:
         raise ValueError("--release cannot be combined with an ADB public key")
-    return source, output, apk, daemon, key, release, keep_root
+    return source, output, apk, daemon, key, release, keep_root, enable_first_boot_adb
 
 
 def validate_adb_key(path):
@@ -93,7 +100,8 @@ def prepare_release_files(display_rc, eink_rc, work):
     return work / "hibreak-display-release.rc", work / "eink_gsi-release.rc"
 
 
-def patch_image(source, output, apk, daemon, key, release, keep_root, finalize=True):
+def patch_image(source, output, apk, daemon, key, release, keep_root, finalize=True,
+                enable_first_boot_adb=False):
     build = ROOT / "build"
     build.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="gsi.", dir=build) as temp:
@@ -118,7 +126,7 @@ def patch_image(source, output, apk, daemon, key, release, keep_root, finalize=T
         descriptor = os.open(output, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
         os.close(descriptor)
         image.run("cp", "--reflink=auto", str(source), str(output))
-        os.truncate(output, output.stat().st_size + 256 * 1024 * 1024)
+        os.truncate(output, output.stat().st_size + 1024 * 1024 * 1024)
         fsck_fix(output, "-fy")
         image.run("resize2fs", str(output))
         fsck_fix(output, "-fy", "-E", "unshare_blocks")
@@ -136,6 +144,7 @@ def patch_image(source, output, apk, daemon, key, release, keep_root, finalize=T
                 image.run(
                     sys.executable, str(ROOT / "tools/internal/update-build-prop.py"),
                     str(prop_file), prop,
+                    "mtp,adb" if enable_first_boot_adb else "mtp",
                 )
                 put(output, prop_file, prop, "0100644", "u:object_r:system_file:s0", work)
 
@@ -143,6 +152,20 @@ def patch_image(source, output, apk, daemon, key, release, keep_root, finalize=T
                 image.run("debugfs", "-w", "-R", "rm system/xbin/su", str(output))
             if exists("system/bin/hibreak-enable-adb.sh", output):
                 image.run("debugfs", "-w", "-R", "rm system/bin/hibreak-enable-adb.sh", str(output))
+            if enable_first_boot_adb:
+                adbd_path = "system/etc/init/adbd.rc"
+                if not exists(adbd_path, output):
+                    raise ValueError("First-boot ADB requires the base GSI's system/etc/init/adbd.rc")
+                adbd_file = image.extract(output, adbd_path, work / "adbd.rc")
+                adbd_text = adbd_file.read_text()
+                gated_trigger = (
+                    "on property:sys.usb.state=adb && property:sys.phh.five=true"
+                )
+                if adbd_text.count(gated_trigger) != 1:
+                    raise ValueError("First-boot ADB expected exactly one PHH-gated ADB trigger")
+                adbd_file.write_text(adbd_text.replace(
+                    gated_trigger, "on property:sys.usb.state=adb", 1))
+                put(output, adbd_file, adbd_path, "0100644", "u:object_r:system_file:s0", work)
 
             legacy_app_directory = "system/priv-app/HiBreakEink"
             if exists(legacy_app_directory, output):
@@ -181,7 +204,9 @@ def patch_image(source, output, apk, daemon, key, release, keep_root, finalize=T
 
             if key is not None:
                 put(output, key, "adb_keys", "0100644", "u:object_r:adb_keys_file:s0", work)
-            validate_patched_image(output, key, release, keep_root)
+            validate_patched_image(
+                output, key, release, keep_root, enable_first_boot_adb,
+            )
             if not finalize:
                 return
             fsck_fix(output, "-fy")
@@ -204,10 +229,11 @@ def patch_image(source, output, apk, daemon, key, release, keep_root, finalize=T
             raise
 
 
-def validate_patched_image(image_path, key, release, keep_root):
+def validate_patched_image(image_path, key, release, keep_root, enable_first_boot_adb=False):
     system_properties = read_image(image_path, "system/build.prop").splitlines()
-    if "persist.sys.usb.config=mtp" not in system_properties:
-        raise ValueError("Image does not default to MTP-only USB configuration")
+    expected_usb_config = "mtp,adb" if enable_first_boot_adb else "mtp"
+    if f"persist.sys.usb.config={expected_usb_config}" not in system_properties:
+        raise ValueError(f"Image does not default to {expected_usb_config} USB configuration")
     gamma_property = "sys.brightness.disable_gamma_conversion"
     if f"{gamma_property}=true" not in system_properties:
         raise ValueError("Image does not disable native brightness slider gamma conversion")
@@ -219,8 +245,9 @@ def validate_patched_image(image_path, key, release, keep_root):
     for prop in ("system/system_ext/etc/build.prop", "system/product/etc/build.prop"):
         if exists(prop, image_path):
             for line in read_image(image_path, prop).splitlines():
-                if line.startswith("persist.sys.usb.config=") and line != "persist.sys.usb.config=mtp":
-                    raise ValueError(f"{prop} overrides the MTP-only USB configuration")
+                expected = f"persist.sys.usb.config={expected_usb_config}"
+                if line.startswith("persist.sys.usb.config=") and line != expected:
+                    raise ValueError(f"{prop} overrides the requested USB configuration")
                 if line.startswith(gamma_property + "=") and line != f"{gamma_property}=true":
                     raise ValueError(f"{prop} overrides native brightness slider gamma conversion")
     for prop in ("system/build.prop", "system/system_ext/etc/build.prop",
@@ -238,10 +265,17 @@ def validate_patched_image(image_path, key, release, keep_root):
                 raise ValueError(f"Release image retains a diagnostic hook in {path}")
     if key is not None and not exists("adb_keys", image_path):
         raise ValueError("Image is missing the requested ADB public key")
+    if enable_first_boot_adb:
+        adbd = read_image(image_path, "system/etc/init/adbd.rc")
+        if ("on property:sys.usb.state=adb && property:sys.phh.five=true" in adbd or
+                "on property:sys.usb.state=adb" not in adbd):
+            raise ValueError("First-boot ADB trigger is not enabled in adbd.rc")
+        print("Personal first-boot ADB enabled for the embedded public key; do not distribute.")
 
 
 def main(arguments):
-    source, output, apk, daemon, key, release, keep_root = parse_arguments(arguments)
+    (source, output, apk, daemon, key, release, keep_root,
+     enable_first_boot_adb) = parse_arguments(arguments)
     for tool in ("debugfs", "e2fsck", "resize2fs", "dumpe2fs", "sha256sum", "python3"):
         if not shutil.which(tool):
             raise ValueError(f"Missing dependency: {tool}")
@@ -255,7 +289,10 @@ def main(arguments):
     if os.path.lexists(output):
         raise ValueError(f"Refusing to overwrite: {output}")
     validate_paths((source, output, apk, daemon, key, ROOT, Path(tempfile.gettempdir())))
-    patch_image(source, output, apk, daemon, key, release, keep_root)
+    patch_image(
+        source, output, apk, daemon, key, release, keep_root,
+        enable_first_boot_adb=enable_first_boot_adb,
+    )
 
 
 if __name__ == "__main__":

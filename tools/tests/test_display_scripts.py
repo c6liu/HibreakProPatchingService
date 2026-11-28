@@ -70,6 +70,7 @@ class DisplayScriptTests(unittest.TestCase):
         for arguments, service, transaction in (
             ((), "SurfaceFlinger", 1008),
             (("--aidl",), "SurfaceFlingerAIDL", 65),
+            (("--aidl-android17",), "SurfaceFlingerAIDL", 67),
         ):
             with self.subTest(arguments=arguments):
                 self.log.unlink(missing_ok=True)

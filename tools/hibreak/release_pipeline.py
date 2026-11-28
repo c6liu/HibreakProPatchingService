@@ -32,7 +32,8 @@ def install_files(target, work, files):
 
 def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
           reduction, bridge, enforcing, report, parallel_compile=True, strict_verification=False,
-          allow_untested_inputs=False):
+          allow_untested_inputs=False, adb_key=None, enable_first_boot_adb=False,
+          composer_mode="--aidl"):
     """Build a release image; output must be a new private temporary path."""
     patch = load("release_patch_gsi", "patch-gsi.py")
     tools = ["debugfs", "e2fsck", "resize2fs", "dumpe2fs", "sha256sum", "python3"]
@@ -46,7 +47,8 @@ def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
     for path in (gsi, apk, daemon):
         if not path.is_file() or path.stat().st_size == 0:
             raise ValueError(f"Missing input: {path}")
-    patch.validate_paths((gsi, output, apk, daemon, vendor, hal, ROOT, Path(tempfile.gettempdir())))
+    patch.validate_paths((gsi, output, apk, daemon, vendor, hal, adb_key,
+                          ROOT, Path(tempfile.gettempdir())))
 
     def validate_stage(source, name):
         if allow_untested_inputs:
@@ -62,7 +64,8 @@ def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
         print(f"Completed {name} in {elapsed:.1f}s", flush=True)
 
     stage("patch-gsi.py", lambda: patch.patch_image(
-        gsi, output, apk, daemon, None, True, False, finalize=False))
+        gsi, output, apk, daemon, adb_key, True, False, finalize=False,
+        enable_first_boot_adb=enable_first_boot_adb))
     with tempfile.TemporaryDirectory(prefix="hibreak-release-policy-") as directory:
         root = Path(directory)
 
@@ -71,11 +74,13 @@ def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
             stage("prepare-combined-policy", lambda: prepared.append(
                 final_policy.prepare(output, gsi, vendor, hal, daemon, compiler, root, load,
                                      parallel_compile=parallel_compile,
-                                     allow_untested_inputs=allow_untested_inputs)))
+                                     allow_untested_inputs=allow_untested_inputs,
+                                     composer_mode=composer_mode)))
             stage("finalize-image", lambda: image.shrink_and_check(output, strict_final=True))
             stage("verify-combined-policy", lambda: final_policy.verify(
                 output, vendor, compiler, root, prepared[0], parallel_compile=parallel_compile))
-            stage("verify-release", lambda: patch.validate_patched_image(output, None, True, False))
+            stage("verify-release", lambda: patch.validate_patched_image(
+                output, adb_key, True, False, enable_first_boot_adb))
             stage("verify-filesystem", lambda: image.check_final_filesystem(output))
             return
         if not strict_verification and any((ir, xrz, reduction, bridge, enforcing)):
@@ -189,7 +194,8 @@ def build(gsi, output, apk, daemon, vendor, hal, compiler, *, ir, xrz,
                 validate_stage(output, "daemon")
                 platform, contexts, init, aod, digest = module.prepare(
                     output, vendor, scratch, compiler, parallel_compile=parallel_compile,
-                    allow_existing_phh_writer=allow_untested_inputs and not reduction)
+                    allow_existing_phh_writer=allow_untested_inputs and not reduction,
+                    composer_mode=composer_mode)
                 install_files(output, scratch, (
                     (platform, f"{image.POLICY}/plat_sepolicy.cil", "0100644", SYSTEM),
                     (contexts, module.PROPERTY_CONTEXTS, "0100644", SYSTEM),

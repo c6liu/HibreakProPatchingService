@@ -84,6 +84,15 @@ Use `--strict-verification` to retain the separate policy checks at each stage.
 Other feature combinations continue to use per-stage verification and report
 that choice; they are not silently treated as having combined verification.
 
+For a personal troubleshooting image, `--adb-key "$HOME/.android/adbkey.pub"
+--enable-first-boot-adb` defaults the fresh installation to MTP plus ADB,
+embeds only that public key, and keeps ADB authorization enabled. Generate the
+key with `adb keygen "$HOME/.android/adbkey"` when needed. Both options are
+required together. The manifest records the public-key hash and personal-ADB
+mode; never distribute an image containing your key. This option does not
+change saved USB settings on an existing data partition, and the base GSI
+must provide a usable ADB daemon.
+
 The manifest records input and final-output checksums and elapsed times for
 each stage; there are no intermediate image checksums.
 The final image is always
@@ -96,6 +105,14 @@ also runs up to two independent compiler processes at once; use
 host. Policy transformations and image writes remain ordered.
 
 ### Compatibility and opt-outs
+
+For RestlessOS `17.0.0-202611021750`, add
+`--composer-mode android17 --allow-untested-inputs` to the full release command.
+Its GrapheneOS `2026102100` compositor uses AIDL transaction 67 for
+`forceClientComposition`; transaction 65 only schedules a frame. The default
+`--composer-mode evox` retains the tested EvoX transaction 65. Both boot and
+wake helpers use the selected mode and require GPU-composition state readback.
+This selects the interface, not a guarantee of device compatibility.
 
 Use `--compatibility` for another GSI to turn off all tested-device defaults
 and retain the legacy base release behavior. Explicit `--ir`, `--xrz`,

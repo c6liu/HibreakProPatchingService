@@ -94,6 +94,14 @@ class ReleaseBuildTests(unittest.TestCase):
         self.assertTrue(manifest["options"]["experimental_phh_reduction_requested"])
         self.assertEqual(manifest["options"]["verification_mode"], "combined-untested")
 
+    def test_android17_composer_profile_is_recorded_and_forwarded(self):
+        manifest = self.run_build([
+            *self.device_inputs(), "--allow-untested-inputs",
+            "--composer-mode", "android17",
+        ])
+        self.assertEqual(manifest["options"]["composer_mode"], "android17")
+        self.assertEqual(self.calls[0][-1]["composer_mode"], "--aidl-android17")
+
     def test_compatibility_and_explicit_features(self):
         manifest = self.run_build(["--compatibility", "--xrz", "--experimental-property-only-refresh",
                                    "--vendor-image", str(self.vendor)])
@@ -115,6 +123,21 @@ class ReleaseBuildTests(unittest.TestCase):
         self.assertTrue(self.calls[0][-1]["strict_verification"])
         self.assertTrue(manifest["options"]["strict_verification"])
         self.assertEqual(manifest["options"]["verification_mode"], "per-stage")
+
+    def test_personal_first_boot_adb_is_recorded_and_forwarded(self):
+        adb_key = self.work / "adbkey.pub"
+        adb_key.write_bytes(b"public key")
+        manifest = self.run_build([
+            "--compatibility", "--adb-key", str(adb_key),
+            "--enable-first-boot-adb",
+        ])
+        flags = self.calls[0][-1]
+        self.assertEqual(flags["adb_key"], adb_key.resolve())
+        self.assertTrue(flags["enable_first_boot_adb"])
+        self.assertTrue(manifest["options"]["personal_adb_key"])
+        self.assertTrue(manifest["options"]["enable_first_boot_adb"])
+        self.assertEqual(manifest["inputs"]["adb_public_key"]["path"],
+                         str(adb_key.resolve()))
 
     def test_bridge_only_build_uses_matching_daemon(self):
         with mock.patch.object(build_release, "GSI_SHA256", build_release.sha256(self.gsi)), \
@@ -180,6 +203,8 @@ class ReleaseBuildTests(unittest.TestCase):
             [*self.device_inputs(), "--no-init-eink-bridge"],
             [*self.device_inputs(), "--experimental-property-only-auto-refresh"],
             self.device_inputs(), ["--compatibility", "--policy-jobs", "3"],
+            ["--compatibility", "--enable-first-boot-adb"],
+            ["--compatibility", "--adb-key", str(self.apk)],
         ]
         for index, switches in enumerate(cases):
             with self.subTest(switches=switches):

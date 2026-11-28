@@ -14,6 +14,15 @@ from tools.hibreak import display_migration as migration
 
 
 class DisplayMigrationTests(unittest.TestCase):
+    def test_android17_mode_reaches_boot_and_wake_helpers(self):
+        source = (ROOT / "tools/display/hibreak-display.rc").read_text()
+        result = migration.migrate_init(source, "--aidl-android17")
+        self.assertIn("hibreak-disable-hwc.sh --aidl-android17\n", result)
+        self.assertIn("hibreak-wake-cycle.sh --aidl-android17\n", result)
+        self.assertNotIn(".sh --aidl\n", result)
+        with self.assertRaises(ValueError):
+            migration.migrate_init(source, "--unknown")
+
     def test_init_uses_shell_entrypoints_and_preserves_service_arguments(self):
         source = (ROOT / "tools/display/hibreak-display.rc").read_text()
         result = migration.migrate_init(source)

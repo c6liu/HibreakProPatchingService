@@ -135,6 +135,33 @@ class ToolTests(unittest.TestCase):
                 self.assertNotIn("Inode:", self.debug(
                     "stat system/bin/hibreak-enable-adb.sh", image=self.out).stdout.decode())
 
+    def test_first_boot_adb_requires_and_embeds_authorized_public_key(self):
+        without_key = self.patch("--enable-first-boot-adb")
+        self.assertNotEqual(without_key.returncode, 0)
+        self.assertIn("requires an ADB public key", without_key.stderr)
+
+        adbd = self.work / "adbd.rc"
+        adbd.write_text("service adbd /system/bin/adbd\n    disabled\n\n"
+                        "on property:sys.usb.state=adb && property:sys.phh.five=true\n"
+                        "    start adbd\n")
+        self.debug(f'write "{adbd}" system/etc/init/adbd.rc', write=True)
+        key_bytes = bytearray(524)
+        key_bytes[:4] = (64).to_bytes(4, "little")
+        key = self.work / "adbkey.pub"
+        import base64
+        key.write_text(base64.b64encode(key_bytes).decode() + " test@host\n")
+        result = self.patch(key, "--release", "--enable-first-boot-adb")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        properties = self.read_image_text("system/build.prop").splitlines()
+        self.assertIn("persist.sys.usb.config=mtp,adb", properties)
+        self.assertIn("ro.adb.secure=1", properties)
+        adbd_output = self.read_image_text("system/etc/init/adbd.rc")
+        self.assertIn("on property:sys.usb.state=adb\n", adbd_output)
+        self.assertNotIn("sys.phh.five", adbd_output)
+        dumped = self.work / "adb-public-key"
+        self.debug(f'dump adb_keys "{dumped}"', image=self.out)
+        self.assertEqual(dumped.read_text(), key.read_text())
+
     def test_sparse_or_non_ext4_rejected(self):
         self.base.write_bytes(b"not an ext4 filesystem")
         self.assertNotEqual(self.patch().returncode, 0)
@@ -155,6 +182,7 @@ class ToolTests(unittest.TestCase):
                     self.assertEqual(self.read_image_text("system/build.prop"),
                                      original.rstrip("\n") +
                                      "\npersist.sys.usb.config=mtp\n"
+                                     "ro.adb.secure=1\n"
                                      "sys.brightness.disable_gamma_conversion=true\n")
 
     def test_native_slider_gamma_default_replaces_overrides_and_is_idempotent(self):
@@ -238,6 +266,17 @@ class ToolTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("Duplicate option: --root", result.stderr)
         self.assertFalse(self.out.exists())
+
+    def test_identical_duplicate_security_defaults_are_normalized(self):
+        build_prop = self.work / "build.prop"
+        build_prop.write_text("ro.adb.secure=0\nro.debuggable=0\nro.adb.secure=0\n")
+        self.debug("rm system/build.prop", write=True)
+        self.debug(f'write "{build_prop}" system/build.prop', write=True)
+        result = self.patch("--release")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        properties = self.read_image_text("system/build.prop")
+        self.assertEqual(properties.count("ro.adb.secure=1"), 1)
+        self.assertNotIn("ro.adb.secure=0", properties)
 
     def test_duplicate_usb_defaults_are_rejected(self):
         build_prop = self.work / "build.prop"

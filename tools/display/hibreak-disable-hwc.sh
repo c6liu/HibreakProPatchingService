@@ -13,6 +13,10 @@ case "${1-}" in
         composer=SurfaceFlingerAIDL
         transaction=65
         ;;
+    --aidl-android17)
+        composer=SurfaceFlingerAIDL
+        transaction=67
+        ;;
     *)
         log -p e -t hibreak-display "Unknown disable-HW-overlays mode: $1"
         exit 1

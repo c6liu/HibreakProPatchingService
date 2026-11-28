@@ -34,17 +34,24 @@ fastboot --set-active=a
 fastboot reboot fastboot
 ```
 
-## 2. Check fastbootd, preview, then flash
+## 2. Check fastbootd, then flash
 
 **Bootloader fastboot and fastbootd are different modes.** The system image
-must be flashed in fastbootd:
+must be flashed in fastbootd. Verify the image and check the current mode and
+slot:
 
 ```bash
+e2fsck -fn "$IMAGE"
 fastboot getvar is-userspace
 fastboot getvar current-slot
 ```
 
-Expect `is-userspace: yes` and `current-slot: a`. Stop if either differs.
+Expect `is-userspace: yes` and `current-slot: a`. Stop if either differs. Use
+one of the routes below. ADB enters fastbootd; only `fastboot` flashes the
+raw system image.
+
+### Project helper route
+
 Preview first; this command only prints the planned actions:
 
 ```bash
@@ -59,7 +66,30 @@ tools/device/flash-system.sh "$IMAGE" a --delete-stock-logical-partitions --wipe
 
 The helper deletes only slot A's unused logical partitions to make room,
 flashes `system_a`, changes to bootloader mode to wipe userdata, and reboots
-only after success. It stops on failure. **Do not reboot after a failed flash
-or partial partition deletion**; see [Troubleshooting](troubleshooting.md).
+only after success.
+
+### Native ADB/fastboot route
+
+Run these commands one at a time from fastbootd. Stop immediately on any
+error:
+
+```bash
+fastboot delete-logical-partition product_a
+fastboot delete-logical-partition system_ext_a
+fastboot flash system_a "$IMAGE"
+fastboot reboot bootloader
+fastboot getvar is-userspace
+fastboot -w
+fastboot reboot
+```
+
+Before `fastboot -w`, expect `is-userspace: no`. The two deletion commands make
+room in slot A's super partition. They do not modify slot B. The wipe erases
+shared userdata, including installed apps, settings and personal files, for
+both slots.
+
+If either partition deletion or the image flash fails, **do not reboot**. If
+the wipe fails, remain in the bootloader and resolve the failure before
+rebooting. See [Troubleshooting](troubleshooting.md).
 
 **Press Power right after the Bigme logo flashes.**

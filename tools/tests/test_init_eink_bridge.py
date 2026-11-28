@@ -30,6 +30,16 @@ class InitEinkBridgeTests(unittest.TestCase):
         self.assertEqual(len(actions), 4)
         self.assertEqual(set(actions), expected)
 
+    def test_preserves_baseline_debugfs_permissions(self):
+        baseline = {("dumpstate", "file", "read"),
+                    ("dumpstate", "file", "watch"),
+                    ("init", "file", "relabelfrom")}
+        rules = bridge.preservation_rules(baseline)
+        self.assertIn("(allow dumpstate hibreak_eink_bridge_debugfs (file (read watch)))",
+                      rules)
+        self.assertIn("(allow init hibreak_eink_bridge_debugfs (file (relabelfrom)))",
+                      rules)
+
     def test_cil_grants_only_init_hardware_write(self):
         cil = (ROOT / "tools/display/hibreak-init-eink-bridge.cil").read_text()
         self.assertIn("(allow init hibreak_eink_bridge_debugfs (file (open write)))", cil)

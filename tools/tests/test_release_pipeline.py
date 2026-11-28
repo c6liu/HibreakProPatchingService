@@ -30,9 +30,11 @@ class ReleasePipelineTests(unittest.TestCase):
             prepared.write_bytes(b"policy")
             calls = []
 
-            def initial(gsi, target, _apk, _daemon, key, release, keep_root, finalize):
-                self.assertEqual((gsi, target, key, release, keep_root, finalize),
-                                 (source, output, None, True, False, False))
+            def initial(gsi, target, _apk, _daemon, key, release, keep_root, finalize,
+                        enable_first_boot_adb=False):
+                self.assertEqual((gsi, target, key, release, keep_root, finalize,
+                                  enable_first_boot_adb),
+                                 (source, output, None, True, False, False, False))
                 target.write_bytes(b"working")
 
             patch = SimpleNamespace(patch_image=initial, validate_paths=lambda paths: None)

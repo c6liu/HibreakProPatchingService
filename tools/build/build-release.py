@@ -91,6 +91,12 @@ def main():
                         help="Concurrent policy compiler processes (default: 2)")
     parser.add_argument("--strict-verification", action="store_true",
                         help="Run the full policy checks after each overlay")
+    parser.add_argument("--composer-mode", choices=("evox", "android17"), default="evox",
+                        help="Display helper AIDL interface: EvoX transaction 65 or Android 17 transaction 67")
+    parser.add_argument("--adb-key", type=Path,
+                        help="Public ADB key for a personal first-boot ADB image")
+    parser.add_argument("--enable-first-boot-adb", action="store_true",
+                        help="Enable authorized ADB and MTP on first boot; requires --adb-key")
     parser.add_argument("--allow-untested-inputs", action="store_true",
                         help="Allow full release features with non-tested GSI/vendor inputs; "
                              "structural and policy compilation checks still apply")
@@ -112,8 +118,15 @@ def main():
                      "--experimental-phh-reduction; use --compatibility to disable tested defaults")
     if args.built_apk is None:
         args.source_apk = True
+    if args.enable_first_boot_adb != (args.adb_key is not None):
+        parser.error("--enable-first-boot-adb and --adb-key must be provided together")
+    if args.composer_mode == "android17" and not (
+            args.allow_untested_inputs and args.enforcing_migration):
+        parser.error("--composer-mode android17 requires --allow-untested-inputs and enforcing migration")
 
     require_input(parser, args.gsi, "GSI image")
+    if args.adb_key is not None:
+        require_input(parser, args.adb_key, "ADB public key")
     if args.built_apk is not None:
         require_input(parser, args.built_apk, "built APK")
         apk_inputs = {"built_apk": args.built_apk.resolve()}
@@ -141,7 +154,7 @@ def main():
               "this image is untested and must not be distributed as a verified build.", flush=True)
     output_root = args.output_root.resolve()
     for path in (args.gsi, args.built_apk, args.vendor_image,
-                 args.aosp_headers, args.ndk, output_root):
+                 args.aosp_headers, args.ndk, args.adb_key, output_root):
         if path is not None and any(char in str(path) for char in ('"', "\\", "\n", "\r")):
             parser.error(f"Unsupported path characters: {path}")
 
@@ -205,6 +218,9 @@ def main():
             "enforcing_eink_and_display": args.enforcing_migration,
             "policy_jobs": args.policy_jobs,
             "strict_verification": args.strict_verification,
+            "composer_mode": args.composer_mode,
+            "enable_first_boot_adb": args.enable_first_boot_adb,
+            "personal_adb_key": args.adb_key is not None,
             "allow_untested_inputs": args.allow_untested_inputs,
             "verification_mode": (
                 ("combined-untested" if args.allow_untested_inputs else "combined")
@@ -222,6 +238,10 @@ def main():
         "stages": [],
         "final_image": str(final_image),
     }
+    if args.adb_key is not None:
+        manifest["inputs"]["adb_public_key"] = {
+            "path": str(args.adb_key.resolve()), "sha256": sha256(args.adb_key),
+        }
     if args.source_apk:
         manifest["options"]["source_apk"] = True
     if args.experimental_property_only_refresh:
@@ -274,6 +294,9 @@ def main():
             parallel_compile=args.policy_jobs > 1,
             strict_verification=args.strict_verification,
             allow_untested_inputs=args.allow_untested_inputs,
+            adb_key=args.adb_key.resolve() if args.adb_key else None,
+            enable_first_boot_adb=args.enable_first_boot_adb,
+            composer_mode="--aidl-android17" if args.composer_mode == "android17" else "--aidl",
             report=manifest["stages"],
         )
         os.link(working_image, final_image)

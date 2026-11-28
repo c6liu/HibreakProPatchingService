@@ -19,7 +19,7 @@ def validate_final_conflicts(baseline, conflicts):
 
 
 def prepare(target, gsi, vendor, hal, daemon, compiler, work, load, *, parallel_compile,
-            allow_untested_inputs=False):
+            allow_untested_inputs=False, composer_mode="--aidl"):
     from setools import SELinuxPolicy, TERuleQuery
     from setools.exception import RuleNotConditional
 
@@ -145,8 +145,9 @@ def prepare(target, gsi, vendor, hal, daemon, compiler, work, load, *, parallel_
         if not matches or str(max(matches, key=lambda r: len(str(r.path))).context.type_) != "debugfs":
             raise ValueError(f"Expected generic debugfs baseline for {node}")
     property_contexts.write_text(eink_bridge.add_contexts(property_contexts.read_text(), others))
-    platform.write_text(platform.read_text().rstrip("\n") + "\n\n" +
-                        (ROOT / "tools/display/hibreak-init-eink-bridge.cil").read_text())
+    bridge_cil = (ROOT / "tools/display/hibreak-init-eink-bridge.cil").read_text()
+    bridge_cil += "\n" + "\n".join(eink_bridge.preservation_rules(old_debugfs)) + "\n"
+    platform.write_text(platform.read_text().rstrip("\n") + "\n\n" + bridge_cil)
     for source, destination in (
         (platform, f"{image.POLICY}/plat_sepolicy.cil"),
         (property_contexts, xrz.PLAT_CONTEXTS),
@@ -199,7 +200,7 @@ def prepare(target, gsi, vendor, hal, daemon, compiler, work, load, *, parallel_
 
     property_contexts.write_text(display_migration.add_contexts(property_contexts.read_text(), others))
     init = image.extract(target, display_migration.INIT_PATH, work / "display.rc")
-    init.write_text(display_migration.migrate_init(init.read_text()))
+    init.write_text(display_migration.migrate_init(init.read_text(), composer_mode))
     aod = image.extract(target, display_migration.AOD_PATH, work / "aod.sh")
     aod.write_text(display_migration.migrate_aod(aod.read_text()))
     image.run("sh", "-n", str(aod))

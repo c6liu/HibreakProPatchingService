@@ -21,11 +21,19 @@ tools/image/patch-gsi.sh /path/to/EvoX-11.11-GSI_treble_arm64-ab-MICROG-20260920
 Never supply `adbkey` (the private key), only `adbkey.pub`. The key is validated
 and installed as `/adb_keys`, labelled `adb_keys_file`. That host is authorized
 for the image, so **do not distribute a personal-key image to other users**.
-Embedding a key does not itself enable USB debugging. Enable it in Developer
-options on the phone when needed; the patched image's USB default is MTP,
-not ADB. ADB authentication remains
-enabled. Omitting the last argument preserves the
+Embedding a key does not normally enable USB debugging. Enable it in Developer
+options on the phone when needed; the default patched image's USB mode is MTP,
+not ADB. ADB authentication remains enabled. Omitting the key preserves the
 GSI's existing key setup; authorize the computer on-screen when prompted.
+
+For a personal recovery/debug image that must authorize this computer on its
+first boot, add `--enable-first-boot-adb` after the public key. This sets
+`persist.sys.usb.config=mtp,adb`, embeds the public key as `/adb_keys`, and
+keeps `ro.adb.secure=1`. Do not distribute this image: possession of the
+corresponding private key grants the embedded authorization. The option is
+not a production default. It requires the base GSI's PHH-style
+`system/etc/init/adbd.rc` and removes the `sys.phh.five=true` guard from that
+single ADB start trigger so first-boot USB ADB can start.
 
 ## Release candidates
 
