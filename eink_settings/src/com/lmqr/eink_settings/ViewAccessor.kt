@@ -17,6 +17,10 @@ class FloatingMenuViewAccessor(val root: View) {
     val button3: Button = root.findViewById(R.id.button3)
     val button4: Button = root.findViewById(R.id.button4)
     val button5: Button = root.findViewById(R.id.button5)
+    val experimentalHd: Button = root.findViewById(R.id.experimental_hd)
+    val experimentalA2: Button = root.findViewById(R.id.experimental_a2)
+    val experimentalGc16: Button = root.findViewById(R.id.experimental_gc16)
+    val experimentalAuto: Button = root.findViewById(R.id.experimental_auto)
     
     val autoRefresh: CompoundButton = root.findViewById(R.id.auto_refresh)
     val antiShake: CompoundButton = root.findViewById(R.id.anti_shake)
@@ -54,7 +58,8 @@ fun FloatingMenuViewAccessor?.close() = this?.run {
 }
 
 fun FloatingMenuViewAccessor?.updateButtons(mode: RefreshMode) = this?.run {
-    listOf(button1, button2, button3, button4, button5).forEach {
+    listOf(button1, button2, button3, button4, button5,
+           experimentalHd, experimentalA2, experimentalGc16, experimentalAuto).forEach {
         it.deselect()
     }
     
@@ -64,5 +69,9 @@ fun FloatingMenuViewAccessor?.updateButtons(mode: RefreshMode) = this?.run {
         RefreshMode.BALANCED -> button3.select()
         RefreshMode.SPEED -> button4.select()
         RefreshMode.HYPER -> button5.select()
+        RefreshMode.HD_177 -> experimentalHd.select()
+        RefreshMode.A2 -> experimentalA2.select()
+        RefreshMode.GC16 -> experimentalGc16.select()
+        RefreshMode.AUTO -> experimentalAuto.select()
     }
 }

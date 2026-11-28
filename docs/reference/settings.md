@@ -220,11 +220,9 @@ Calibration in `FrontlightMixer.kt` comes from panel measurements: cool alone
 full output is about 0.82 of the cool channel's. At full brightness the slider
 centre reaches the full cap; the cool end gives about 61% and the warm end 50%.
 
-**Eink Accessibility Service → Invert colours on Always-On Display** is on by
-default. It controls whether `hibreak-aod.sh` inverts colours while dozing.
-The setting is re-sent whenever the accessibility service connects. Configure
-the actual AOD in Android's lockscreen settings; inversion is a separate
-workaround. The legacy static-lockscreen icon, opacity, background and colour
+The automatic AOD inversion preference is removed. Configure AOD in Android's
+lockscreen settings; the helper no longer changes colours during doze or wake.
+The legacy static-lockscreen icon, opacity, background and colour
 controls, including the popup opacity row, are removed or hidden on HiBreak.
 They use an unsupported bitmap path, not Android SystemUI AOD. See the
 [AOD reference](aod.md) for implementation details.

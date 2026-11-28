@@ -47,6 +47,7 @@ class BrightnessManager(
     private var draggingProgress: Int? = null
     // Display events may lag behind a drag; they must not replace its live brightness.
     private var draggingBrightness: Float? = null
+    private var pendingWakeBrightness: Float? = null
     private var brightnessSlider: Slider? = null
 
     private val activeTemperature: Double
@@ -89,6 +90,9 @@ class BrightnessManager(
     }
 
     fun onScreenStateChanged(on: Boolean) {
+        if (!on && screenOn && isNativeMode) {
+            pendingWakeBrightness = nativeBrightness.brightness
+        }
         screenOn = on
         if (on) {
             reapplyBrightness()
@@ -107,6 +111,7 @@ class BrightnessManager(
     /** Called when the control mode preference changes. */
     fun onModeChanged() {
         draggingBrightness = null
+        pendingWakeBrightness = null
         applyBrightness()
     }
 
@@ -123,6 +128,16 @@ class BrightnessManager(
         if (wanted) {
             nativeBrightness.start {
                 if (isNativeMode) {
+                    val changedBrightness = nativeBrightness.brightness
+                    if (pendingWakeBrightness != null) {
+                        pendingWakeBrightness = if (screenOn && changedBrightness > 0f) {
+                            null
+                        } else if (!screenOn && changedBrightness > 0f) {
+                            changedBrightness
+                        } else {
+                            pendingWakeBrightness
+                        }
+                    }
                     if (draggingBrightness == null) updateBrightnessSlider()
                     if (screenOn) applyNative(activeTemperature)
                 }
@@ -133,8 +148,8 @@ class BrightnessManager(
     }
 
     private fun applyNative(temperature: Double) {
-        val codes = FrontlightMixer.mix(
-            (draggingBrightness ?: nativeBrightness.brightness).toDouble(), temperature)
+        val brightness = draggingBrightness ?: pendingWakeBrightness ?: nativeBrightness.brightness
+        val codes = FrontlightMixer.mix(brightness.toDouble(), temperature)
         if (codes == lastCodes) return
         lastCodes = codes
         commandRunner.runCommands(arrayOf("br_co${codes.cool}", "br_wm${codes.warm}"))
@@ -174,7 +189,8 @@ class BrightnessManager(
         (FrontlightMixer.sliderForOutput(FrontlightMixer.outputForCode(code)) * TEMPERATURE_STEPS).toFloat()
 
     private fun updateBrightnessSlider() {
-        brightnessSlider?.value = sliderValueForBrightness(nativeBrightness.brightness)
+        val brightness = draggingBrightness ?: pendingWakeBrightness ?: nativeBrightness.brightness
+        brightnessSlider?.value = sliderValueForBrightness(brightness)
     }
 
     private fun codeForValue(value: Float): Int =
@@ -216,6 +232,7 @@ class BrightnessManager(
                 val tracking = draggingBrightness != null
                 draggingBrightness = brightness
                 if (nativeBrightness.setBrightness(brightness)) {
+                    pendingWakeBrightness = null
                     if (screenOn) applyNative(activeTemperature)
                 } else {
                     draggingBrightness = null

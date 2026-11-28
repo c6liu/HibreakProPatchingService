@@ -49,5 +49,19 @@ Before `fastboot -w`, expect `is-userspace: no`. Do not retry `adb reboot
 fastboot` after the system flash; stay in the bootloader and resolve any wipe
 failure before rebooting.
 
-Without a wipe, old GSI data can lead to "Can't load Android system" in
-recovery. **Press Power after reboot**, then repeat [first-boot setup](first-boot-setup.md).
+## Recovery factory reset after switching
+
+On one HiBreak Pro, switching GSIs repeatedly reached recovery's "Can't load
+Android system" prompt even after the helper's `--wipe-data` / bootloader
+`fastboot -w` completed successfully. Selecting recovery's **Factory data
+reset** allowed the new GSI to boot. A successful fastboot wipe is therefore
+not sufficient evidence of a usable clean installation on this device.
+
+If this happens, first confirm the complete system flash succeeded, then use
+**Factory data reset** at the recovery prompt and reboot. This erases shared
+userdata for both slots. Do not reset or reboot after a failed or incomplete
+system flash. The reason recovery's reset succeeds where the fastboot wipe
+does not has not been established; do not erase `metadata` or other partitions
+as a guessed fix.
+
+**Press Power after reboot**, then repeat [first-boot setup](first-boot-setup.md).

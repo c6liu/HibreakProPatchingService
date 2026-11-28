@@ -21,9 +21,9 @@ persist.sys. u:object_r:system_prop:s0
 vendor. u:object_r:vendor_default_prop:s0
 """)
 
-    def test_only_five_exact_typed_request_contexts_are_added(self):
+    def test_only_exact_typed_request_contexts_are_added(self):
         requests = migration.control_contexts(self.entries, self.additions)
-        self.assertEqual(len(requests), 5)
+        self.assertEqual(len(requests), 4)
         self.assertTrue(all(entry.match == "exact" for entry in requests))
 
     def test_existing_exact_request_or_invalid_context_is_rejected(self):
@@ -43,7 +43,7 @@ vendor. u:object_r:vendor_default_prop:s0
     def test_bridge_only_writes_existing_destinations_with_validated_values(self):
         rc = (ROOT / "tools/display/hibreak-eink-control.rc").read_text()
         actions = re.findall(r"^on property:(\S+)=(\S+)\n    setprop (\S+) (\S+)$", rc, re.M)
-        self.assertEqual(len(actions), 10)
+        self.assertEqual(len(actions), 12)
         self.assertEqual({request for request, _, _, _ in actions}, set(migration.DESTINATIONS))
         for request, trigger, destination, value in actions:
             self.assertEqual(destination, migration.DESTINATIONS[request])
@@ -54,7 +54,7 @@ vendor. u:object_r:vendor_default_prop:s0
             else:
                 self.assertEqual(trigger, "*")
                 self.assertEqual(value, "${" + request + "}")
-        for request in ("sys.hibreak.request.refresh_mode", "sys.hibreak.request.aod_invert"):
+        for request in ("sys.hibreak.request.refresh_mode",):
             self.assertEqual({trigger for name, trigger, _, _ in actions if name == request},
                              set(migration.VALUE_TYPES[request][1:]))
         self.assertNotIn("seclabel u:r:phhsu_daemon:s0", rc)

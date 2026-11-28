@@ -1,26 +1,13 @@
 #!/system/bin/sh
-# Invert colours while dozing so the e-ink AOD is black-on-white, not a black panel.
-# The app's AOD switch sets persist.sys.hibreak.aod_invert via the root daemon.
+# Configure AOD without changing colours; clean up legacy helper-owned inversion.
 set -eu
 trap 'status=$?; if [ "$status" -ne 0 ]; then log -p e -t hibreak-display "AOD operation failed (status=$status)"; fi' EXIT
 KEY=accessibility_display_inversion_enabled
 MARK=persist.sys.hibreak.aod_inverted
 
 case "${1:-}" in
-    doze)
-        [ "$(getprop persist.sys.hibreak.aod_invert)" = "false" ] && exit 0
-        [ "$(cmd settings get secure doze_always_on)" = "1" ] || exit 0
-        # Leave inversion the user enabled themselves untouched.
-        [ "$(cmd settings get secure $KEY)" = "1" ] && exit 0
-        setprop $MARK 1
-        cmd settings put secure $KEY 1
-        log -t hibreak-display "AOD: colour inversion on"
-        ;;
-    wake)
-        [ "$(getprop $MARK)" = "1" ] || exit 0
-        cmd settings put secure $KEY 0
-        setprop $MARK 0
-        log -t hibreak-display "AOD: colour inversion off"
+    doze|wake)
+        exit 0
         ;;
     setup)
         cmd overlay enable me.phh.treble.overlay.misc.aod_systemui

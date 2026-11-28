@@ -209,17 +209,17 @@ helper forwards this mode to both of its composition requests. Compatibility
 builds retain the legacy transaction; the AIDL transaction number must not
 be assumed valid on other GSIs.
 
-AOD inversion is retained; the migration imports
-existing setup/inversion markers into separate, scoped persistent state
-properties. The existing AOD toggle and original property labels remain
-unchanged. The default release build includes this migration. It does not
+AOD remains enabled, but automatic color inversion is removed. The migration
+imports existing setup/inversion markers into scoped persistent state for
+setup and cleanup of inversion left by an older helper. The original property
+labels remain unchanged. The default release build includes this migration. It does not
 migrate upstream PHH services or remove `phhsu_daemon`.
 
 The builder never flashes. Keep the prior image and recovery path. After an
 authorized flash, check `adb shell getenforce` and collect
 `adb logcat -b all -s hibreak-display:V auditd:V init:I '*:S'`. Test boot
-display, screen wake, AOD on/off, inversion on doze and restoration on wake,
-and user-enabled inversion. Also retest frontlights, refresh modes and side
+display, screen wake, AOD on/off, legacy inversion cleanup,
+and preservation of user-enabled inversion. Also retest frontlights, refresh modes and side
 keys. The helpers are short-lived, so their domain may not appear in a later
 process listing; look for `hibreak_display` in AVCs if a helper fails.
 

@@ -112,8 +112,8 @@ int hibreak_authorize_client(int socket_fd) {
 #undef main
 
 int main(void) {
-    const char *commands[] = {"s", "c", "b", "p", "h"};
-    const char *values[] = {"2147483825", "180", "178", "179", "183"};
+    const char *commands[] = {"s", "c", "b", "p", "h", "rm177", "rm16", "rm4", "rm32768"};
+    const char *values[] = {"2147483825", "180", "178", "179", "183", "177", "16", "4", "32768"};
     for (size_t i = 0; i < sizeof(commands) / sizeof(commands[0]); i++) {
         int previousWrites = writes;
         processCommand(commands[i]);
@@ -158,25 +158,32 @@ int main(void) {
 #endif
     processCommand("c");
     assert(strstr(lastLog, "Failed to set vendor.xrz.global_refresh_mode=180") != NULL);
+    processCommand("rm177");
+    assert(strstr(lastLog, "Failed to set vendor.xrz.global_refresh_mode=177") != NULL);
+    processCommand("rm16");
+    assert(strstr(lastLog, "Failed to set vendor.xrz.global_refresh_mode=16") != NULL);
+    processCommand("rm4");
+    assert(strstr(lastLog, "Failed to set vendor.xrz.global_refresh_mode=4") != NULL);
+    processCommand("rm32768");
+    assert(strstr(lastLog, "Failed to set vendor.xrz.global_refresh_mode=32768") != NULL);
     propertyFailure = 0;
     assert(!valid_number("2147483825"));
+    assert(valid_refresh_number("32768"));
+    assert(!valid_refresh_number("327680"));
     int previousWrites = writes;
     writeToEpdDisplayMode("2147483826");
     writeToEpdDisplayMode("not-a-mode");
     assert(writes == previousWrites);
-    setAodInvert("0");
-    assert(strcmp(propertyValue, "false") == 0);
-    setAodInvert("1");
-    assert(strcmp(propertyValue, "true") == 0);
-    setAodInvert("2");
-    assert(strcmp(propertyValue, "true") == 0);
+    propertyName[0] = '\0';
+    processCommand("aoi1");
+    assert(propertyName[0] == '\0');
     const char *destinations[] = {
-        "vendor.xrz.global_refresh_mode", "persist.sys.hibreak.aod_invert",
+        "vendor.xrz.global_refresh_mode",
         "sys.linevibrator_type", "sys.linevibrator_touch", "sys.wakeup_on_volume",
     };
 #ifdef HIBREAK_ENFORCING_CANDIDATE
     const char *requests[] = {
-        "sys.hibreak.request.refresh_mode", "sys.hibreak.request.aod_invert",
+        "sys.hibreak.request.refresh_mode",
         "sys.hibreak.request.linevibrator_type", "sys.hibreak.request.linevibrator_touch",
         "sys.hibreak.request.wakeup_on_volume",
     };

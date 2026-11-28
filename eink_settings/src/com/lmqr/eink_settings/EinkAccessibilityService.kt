@@ -313,6 +313,22 @@ class EinkAccessibilityService : AccessibilityService(),
                         refreshModeManager.changeMode(RefreshMode.HYPER)
                         updateButtons(refreshModeManager.currentMode)
                     }
+                    experimentalHd.setOnClickListener {
+                        refreshModeManager.changeMode(RefreshMode.HD_177)
+                        updateButtons(refreshModeManager.currentMode)
+                    }
+                    experimentalA2.setOnClickListener {
+                        refreshModeManager.changeMode(RefreshMode.A2)
+                        updateButtons(refreshModeManager.currentMode)
+                    }
+                    experimentalGc16.setOnClickListener {
+                        refreshModeManager.changeMode(RefreshMode.GC16)
+                        updateButtons(refreshModeManager.currentMode)
+                    }
+                    experimentalAuto.setOnClickListener {
+                        refreshModeManager.changeMode(RefreshMode.AUTO)
+                        updateButtons(refreshModeManager.currentMode)
+                    }
 
                     displaySettingsManager.setupSwitches(autoRefresh, antiShake)
                     displaySettingsManager.setupVideo(videoOptimizedRefresh)
@@ -358,7 +374,6 @@ class EinkAccessibilityService : AccessibilityService(),
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.d("EinkService", "Service connected - applying all settings")
-        updateAodInvert(sharedPreferences)
         cameraLiveRefresh?.stop()
         cameraLiveRefresh = CameraLiveRefresh(this).also {
             it.setScreenOn(isScreenOn)
@@ -419,10 +434,6 @@ class EinkAccessibilityService : AccessibilityService(),
         commandRunner.runCommands(arrayOf("theme $type $colorString"))
     }
 
-    private fun updateAodInvert(sharedPreferences: SharedPreferences) {
-        commandRunner.runCommands(arrayOf(Commands.AOD_INVERT(sharedPreferences.getBoolean("aod_invert", true))))
-    }
-
     private fun updateMaxBrightness(sharedPreferences: SharedPreferences) = sharedPreferences.run {
         try{
             val brightness = Integer.parseInt(getString("override_max_brightness", "2000")?:"2000")
@@ -445,10 +456,6 @@ class EinkAccessibilityService : AccessibilityService(),
             BrightnessManager.PREF_NATIVE_MODE -> {
                 brightnessManager.onModeChanged()
                 menuBinding?.updateLightControls()
-            }
-
-            "aod_invert" -> {
-                sharedPreferences?.let { updateAodInvert(it) }
             }
 
             "camera_live_refresh" -> cameraLiveRefresh?.update()

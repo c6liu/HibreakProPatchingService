@@ -268,6 +268,30 @@ class FrontlightTest {
     }
 
     @Test
+    fun wakeIgnoresDozeZeroAndRestoresLastAwakeBrightness() {
+        val runner = RecordingRunner()
+        val source = FakeSource(0.5f)
+        val manager = BrightnessManager(prefs, runner, source)
+        manager.applyBrightness()
+
+        manager.onScreenStateChanged(false)
+        source.change(0f)
+        runner.commands.clear()
+
+        manager.onScreenStateChanged(true)
+        val restored = FrontlightMixer.mix(0.5, manager.temperature.toDouble())
+        assertEquals(listOf("br_co${restored.cool}", "br_wm${restored.warm}"), runner.commands)
+
+        runner.commands.clear()
+        source.change(0f)
+        assertTrue(runner.commands.isEmpty())
+
+        source.change(0.3f)
+        val refreshed = FrontlightMixer.mix(0.3, manager.temperature.toDouble())
+        assertEquals(listOf("br_co${refreshed.cool}", "br_wm${refreshed.warm}"), runner.commands)
+    }
+
+    @Test
     fun bootReapplyRestoresUnchangedBrightnessAndRefreshesPastTheBootOverride() {
         val runner = RecordingRunner()
         val source = FakeSource(0.1f)

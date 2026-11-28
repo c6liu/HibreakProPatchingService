@@ -20,14 +20,13 @@ CONTROL_TYPE = "hibreak_eink_control_prop"
 CONTROL_LABEL = f"u:object_r:{CONTROL_TYPE}:s0"
 DESTINATIONS = {
     "sys.hibreak.request.refresh_mode": "vendor.xrz.global_refresh_mode",
-    "sys.hibreak.request.aod_invert": "persist.sys.hibreak.aod_invert",
     "sys.hibreak.request.linevibrator_type": "sys.linevibrator_type",
     "sys.hibreak.request.linevibrator_touch": "sys.linevibrator_touch",
     "sys.hibreak.request.wakeup_on_volume": "sys.wakeup_on_volume",
 }
 VALUE_TYPES = {
-    "sys.hibreak.request.refresh_mode": ("enum", "180", "178", "2147483825", "179", "183"),
-    "sys.hibreak.request.aod_invert": ("enum", "true", "false"),
+    "sys.hibreak.request.refresh_mode": ("enum", "180", "178", "2147483825", "179", "183",
+                                      "177", "16", "4", "32768"),
     "sys.hibreak.request.linevibrator_type": ("int",),
     "sys.hibreak.request.linevibrator_touch": ("int",),
     "sys.hibreak.request.wakeup_on_volume": ("int",),

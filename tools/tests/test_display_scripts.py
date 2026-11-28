@@ -115,7 +115,7 @@ class DisplayScriptTests(unittest.TestCase):
         self.assertGreater(self.commands().count("hibreak-disable-hwc.sh --aidl"), 2)
         self.assertTrue(any("HWC re-enabled after boot" in c for c in self.commands()))
 
-    def test_doze_inverts_only_when_aod_is_enabled_and_not_already_inverted(self):
+    def test_doze_does_not_invert_colours(self):
         result = self.run_aod(
             "doze", {
                 "PROP_persist.sys.hibreak.aod_invert": "true",
@@ -124,9 +124,8 @@ class DisplayScriptTests(unittest.TestCase):
             },
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("setprop persist.sys.hibreak.aod_inverted 1", self.commands())
-        self.assertIn("cmd settings put secure accessibility_display_inversion_enabled 1",
-                      self.commands())
+        self.assertFalse(any(command.startswith(("setprop ", "cmd settings put"))
+                     for command in self.commands()))
 
     def test_doze_preserves_user_enabled_inversion(self):
         result = self.run_aod(
@@ -139,14 +138,13 @@ class DisplayScriptTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse(any(command.startswith("setprop ") for command in self.commands()))
 
-    def test_wake_restores_only_inversion_owned_by_service(self):
+    def test_wake_does_not_change_inversion(self):
         result = self.run_aod(
             "wake", {"PROP_persist.sys.hibreak.aod_inverted": "1"},
         )
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("cmd settings put secure accessibility_display_inversion_enabled 0",
-                      self.commands())
-        self.assertIn("setprop persist.sys.hibreak.aod_inverted 0", self.commands())
+        self.assertFalse(any(command.startswith(("setprop ", "cmd settings put"))
+                     for command in self.commands()))
 
     def test_setup_defaults_aod_once_and_clears_stale_inversion(self):
         result = self.run_aod(

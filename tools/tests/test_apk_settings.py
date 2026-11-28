@@ -53,7 +53,7 @@ class SettingsResourceTests(unittest.TestCase):
         self.assertEqual(toolbar.get(ANDROID + "background"), "?attr/colorSurface")
         self.assertNotIn(ANDROID + "theme", toolbar.attrib)
         menu = ET.parse(ROOT / "eink_settings/res/layout/floating_menu_layout.xml").getroot()
-        self.assertEqual(len(menu.findall(".//com.google.android.material.button.MaterialButton")), 5)
+        self.assertEqual(len(menu.findall(".//com.google.android.material.button.MaterialButton")), 9)
         self.assertEqual(len(menu.findall(".//com.google.android.material.materialswitch.MaterialSwitch")), 3)
         for source in ("SettingsActivity.kt", "EinkAccessibilityService.kt"):
             text = (ROOT / "eink_settings/src/com/lmqr/eink_settings" / source).read_text()
@@ -85,7 +85,7 @@ class SettingsResourceTests(unittest.TestCase):
                  if node.get(APP + "key")}
         self.assertFalse(any(key.startswith("static_lockscreen") for key in keyed))
         self.assertNotIn("disable_show_per_app_aod_settings", keyed)
-        self.assertIn("aod_invert", keyed)
+        self.assertNotIn("aod_invert", keyed)
         self.assertNotIn("override_max_brightness", keyed)
         self.assertEqual(keyed["frontlight_native_brightness"].get(APP + "defaultValue"), "true")
         self.assertIn("allow_custom_broadcast", keyed)

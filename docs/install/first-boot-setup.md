@@ -22,7 +22,7 @@
      display but do not unlock the phone or bypass the lock screen.
    - Configure refresh modes and display preferences as described in
      [Optional display tweaks](#optional-display-tweaks).
-   - Set AOD inversion. Video refresh is experimental and opt-in per app.
+  - Configure AOD in Android's lockscreen settings. Video refresh is experimental and opt-in per app.
 
 USB debugging is not forced on by these release commands. Enable it in
 Developer options when needed and authorize the PC on-screen. Updates

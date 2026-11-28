@@ -31,7 +31,6 @@ static const char* controlProperty(const char* name) {
 #ifdef HIBREAK_ENFORCING_CANDIDATE
     static const struct { const char* destination; const char* request; } properties[] = {
         {"vendor.xrz.global_refresh_mode", "sys.hibreak.request.refresh_mode"},
-        {"persist.sys.hibreak.aod_invert", "sys.hibreak.request.aod_invert"},
         {"sys.linevibrator_type", "sys.hibreak.request.linevibrator_type"},
         {"sys.linevibrator_touch", "sys.hibreak.request.linevibrator_touch"},
         {"sys.wakeup_on_volume", "sys.hibreak.request.wakeup_on_volume"},
@@ -90,6 +89,16 @@ static const char* theme_styles[] = {
 
 int valid_number(const char *s) {
     if(strlen(s) > 4 || strlen(s) == 0)
+        return 0;
+
+    while (*s)
+        if (isdigit(*s++) == 0) return 0;
+
+    return 1;
+}
+
+int valid_refresh_number(const char *s) {
+    if (strlen(s) > 5 || strlen(s) == 0)
         return 0;
 
     while (*s)
@@ -160,7 +169,7 @@ void epdCommitBitmap() {
 
 void writeToEpdDisplayMode(const char* value) {
     const char* filePath = "/sys/kernel/debug/eink_debug/global_mode";
-    if (!valid_number(value) && strcmp(value, HD_256_MODE) != 0) {
+    if (!valid_refresh_number(value) && strcmp(value, HD_256_MODE) != 0) {
         LOGE("Error writing to %s: Invalid Number\n", filePath);
         return;
     }
@@ -423,19 +432,6 @@ void writeWakeOnVolumeProp(const char* value) {
     }
 }
 
-// Read by /system/bin/hibreak-aod.sh when the device enters doze.
-void setAodInvert(const char* value) {
-    if (strcmp(value, "0") != 0 && strcmp(value, "1") != 0) {
-        LOGE("Invalid AOD inversion value: %s (expected 0 or 1)", value);
-        return;
-    }
-    const char* enabled = strcmp(value, "0") == 0 ? "false" : "true";
-    const char* property = controlProperty("persist.sys.hibreak.aod_invert");
-    if (property != NULL && __system_property_set(property, enabled) != 0) {
-        LOGE("Failed to set persist.sys.hibreak.aod_invert=%s", enabled);
-    }
-}
-
 void processCommand(const char* command) {
     if (strcmp(command, "cm") == 0) {
         epdCommitBitmap();
@@ -451,6 +447,14 @@ void processCommand(const char* command) {
         applyRefreshMode("179");
     } else if (strcmp(command, "h") == 0) {
         applyRefreshMode("183");
+    } else if (strcmp(command, "rm177") == 0) {
+        applyRefreshMode("177");
+    } else if (strcmp(command, "rm16") == 0) {
+        applyRefreshMode("16");
+    } else if (strcmp(command, "rm4") == 0) {
+        applyRefreshMode("4");
+    } else if (strcmp(command, "rm32768") == 0) {
+        applyRefreshMode("32768");
     } else if (strcmp(command, "dpad_up") == 0) {
         sendDpadKey("19");
     } else if (strcmp(command, "dpad_down") == 0) {
@@ -477,8 +481,6 @@ void processCommand(const char* command) {
     } else if (strncmp(command, "wov", 3) == 0) {
         if(valid_number(command+3))
             writeWakeOnVolumeProp(command+3);
-    } else if (strncmp(command, "aoi", 3) == 0) {
-        setAodInvert(command+3);
     } else if (strncmp(command, "theme", 5) == 0) {
         int theme_style_index;
         char hex_color[7];

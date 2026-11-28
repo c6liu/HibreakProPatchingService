@@ -15,7 +15,7 @@ Daemon source lives in `eink_daemon/`; its binary and init service are
 `eink_server`, using the abstract socket `eink_socket`. Deploy the app and
 daemon together so their socket and side-key broadcast identities match.
 
-The APK gains five modes, the in-layout toolbar, the AOD inversion switch,
+The APK gains five modes and the in-layout toolbar,
 screen-on DPAD button actions, an opt-in video-refresh popup toggle, and per-app
 refresh selectors on a separate page
 for installed launcher apps, with a confirmed reset-all action. Button
@@ -126,7 +126,7 @@ rebuilding. A failed image build can leave an incomplete output; do not flash it
 - Legacy static-lockscreen/sys.linevibrator preferences are not equivalent
   to Android SystemUI AOD. The icon/opacity/background/colour settings are
   removed and their popup controls are hidden: native bitmap commit is
-  unsupported. The separate AOD inversion switch remains available.
+  unsupported. Automatic AOD inversion and its separate switch are removed.
 - Max-brightness override only writes `sys.linevibrator_touch`; it does not
   change HiBreak frontlight values or the physical 0–255 channel-code limits. This
   unsupported legacy preference is removed. Color Scheme instead writes

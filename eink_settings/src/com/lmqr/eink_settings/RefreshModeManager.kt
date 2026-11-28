@@ -10,7 +10,11 @@ enum class RefreshMode(val command: String, val mode: Int) {
     BALANCED(Commands.SPEED_BALANCED, 1),
     SMOOTH(Commands.SPEED_SMOOTH, 2),
     SPEED(Commands.SPEED_FAST, 3),
-    HYPER(Commands.SPEED_HYPER, 4);
+    HYPER(Commands.SPEED_HYPER, 4),
+    HD_177(Commands.REFRESH_HD_177, 5),
+    A2(Commands.REFRESH_A2, 6),
+    GC16(Commands.REFRESH_GC16, 7),
+    AUTO(Commands.REFRESH_AUTO, 8);
 
     companion object {
         fun fromInt(value: Int) = entries.firstOrNull { it.mode == value } ?: SMOOTH

@@ -65,6 +65,14 @@ and the following HWC values are flags or effects, not standalone refresh modes:
 The correct flag combinations and their behavior on the GSI have not been
 verified; do not assume they can be used as global mode values.
 
+The [stock per-layer trace](../research/display/stock-layer-refresh.md)
+identifies a vendor composer command: opcode `0x08000000`, one 32-bit mode
+payload, and HWC function descriptor 71. Stock SurfaceFlinger selects layers
+by package-related name prefixes. The vendor commit policy demonstrably tests
+`SURFACEVIEW`, `HANDWRITTEN`, `HOME`, and `OVERLAY`; this does not establish
+every flag's meaning or remove the need for the current GPU-composition
+workaround on a GSI.
+
 ## KOReader comparison
 
 The pinned
@@ -105,6 +113,24 @@ The app label remains **HD**, but command `s` now requests the stock flagged
 selections are preserved. Update the daemon in the image for this mapping to take
 effect. Physical 256-level output on the GSI has not yet been verified.
 Hyper is a stock-exposed mode, not a guaranteed speed boost.
+
+The app also exposes four **experimental** global/per-app options while keeping
+the original saved indices unchanged:
+
+| Experimental label | Driver value | Command | Saved value |
+|--------------------|--------------|---------|-------------|
+| HD 177 | 177 | `rm177` | 5 |
+| A2 | 16 | `rm16` | 6 |
+| GC16 | 4 | `rm4` | 7 |
+| Auto | 32768 | `rm32768` | 8 |
+
+These are available in Default Refresh Mode, per-app selection, and the
+floating overlay's Experimental Refresh Modes row. They use the same daemon
+and enforcing init property bridge as the existing modes. Physical behavior is
+not yet validated; return to a known working mode if a candidate produces poor
+contrast, tearing, or repeated full refreshes. Plain HD 177 is specifically
+for comparison with the existing HD/HD_256 entry. Auto delegates the waveform
+choice to the panel stack and is not necessarily a speed setting.
 
 ## Changing modes over ADB
 
