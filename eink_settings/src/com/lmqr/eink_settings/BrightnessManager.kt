@@ -2,6 +2,8 @@ package com.lmqr.eink_settings
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -63,6 +65,8 @@ class BrightnessManager(
     private var draggingBrightness: Float? = null
     private var pendingWakeBrightness: Float? = null
     private var brightnessSlider: Slider? = null
+    private val wakeHandler = Handler(Looper.getMainLooper())
+    private val wakeReapply = Runnable { if (screenOn) reapplyBrightness() }
 
     private val activeTemperature: Double
         get() = temperature.toDouble()
@@ -104,12 +108,15 @@ class BrightnessManager(
     }
 
     fun onScreenStateChanged(on: Boolean) {
+        wakeHandler.removeCallbacks(wakeReapply)
         if (!on && screenOn && isNativeMode) {
             pendingWakeBrightness = nativeBrightness.brightness
         }
         screenOn = on
         if (on) {
             reapplyBrightness()
+            wakeHandler.postDelayed(wakeReapply, 500)
+            wakeHandler.postDelayed(wakeReapply, 1500)
         } else {
             turnOffBrightness()
         }
@@ -130,6 +137,7 @@ class BrightnessManager(
     }
 
     fun release() {
+        wakeHandler.removeCallbacks(wakeReapply)
         if (nativeActive) nativeBrightness.stop()
         nativeActive = false
         brightnessSlider = null

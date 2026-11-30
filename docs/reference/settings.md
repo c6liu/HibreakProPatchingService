@@ -108,6 +108,10 @@ refresh-mode overrides, including those for uninstalled apps. It does not
 reset the Additional Controls, Default Refresh Mode, shared mode, or other
 settings.
 
+**Set Refresh Mode to Regal on Lock** requests Regal after screen-off and
+restores the selected mode on wake. It changes the mode; it does not force a
+panel refresh or hide the previous screen contents.
+
 ## Popup controls
 
 Use the **X** button in the top-right corner to close the popup. The action

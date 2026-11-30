@@ -19,13 +19,13 @@ export APK_SIGNER_JAR="${APK_SIGNER_JAR:-$HIBREAK_TOOLS_ROOT/local/uber-apk-sign
 export HIBREAK_BUILD_PYTHON="$HIBREAK_BUILD_PYTHON_VALUE"
 export PATH="$HIBREAK_TOOLS_ROOT/local/bin:$HIBREAK_ANDROID_HOME/platform-tools:$HIBREAK_ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 if [[ "$HIBREAK_BUILD_PYTHON_VALUE" == "$HIBREAK_DEFAULT_BUILD_PYTHON" ]]; then
-    export LD_LIBRARY_PATH="$HIBREAK_TOOLS_ROOT/local/selinux-3.11/libselinux/src:$HIBREAK_TOOLS_ROOT/local/selinux-3.11/libsepol/src${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    export LD_LIBRARY_PATH="$HIBREAK_TOOLS_ROOT/local/selinux-prefix-3.11/usr/lib:$HIBREAK_TOOLS_ROOT/local/selinux-3.11/libselinux/src:$HIBREAK_TOOLS_ROOT/local/selinux-3.11/libsepol/src${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     if [[ -n "${PCRE2_LIBDIR:-}" ]]; then
-        export LD_LIBRARY_PATH="$PCRE2_LIBDIR:$LD_LIBRARY_PATH"
+        export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$PCRE2_LIBDIR"
     elif [[ -x "$HIBREAK_PKG_CONFIG" ]]; then
         HIBREAK_PCRE2_LIBDIR="$($HIBREAK_PKG_CONFIG --variable=libdir libpcre2-8 2>/dev/null || true)"
         if [[ -n "$HIBREAK_PCRE2_LIBDIR" ]]; then
-            export LD_LIBRARY_PATH="$HIBREAK_PCRE2_LIBDIR:$LD_LIBRARY_PATH"
+            export LD_LIBRARY_PATH="$LD_LIBRARY_PATH:$HIBREAK_PCRE2_LIBDIR"
         fi
     fi
 fi

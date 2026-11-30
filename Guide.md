@@ -61,6 +61,13 @@ before updating.
 Changing to a different GSI family **erases all data**. Use
 [Switch GSIs](docs/install/switch-gsi.md), not the no-wipe update.
 
+## Recovery and Other ROMs
+
+For a full device ROM, an interrupted flash, or a return to the phone's own
+stock backup, see [Recovery and full device ROMs](docs/install/switch-gsi.md#full-device-roms).
+Full ROMs can require logical partitions removed for the GSI and may replace
+vendor, boot and verification images. Do not reboot after an incomplete flash.
+
 ## Troubleshooting
 
 See [Troubleshooting](docs/install/troubleshooting.md). For everything else,

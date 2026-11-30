@@ -8,6 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 PATCHER = ROOT / "tools/image/patch-gsi.sh"
+GC16_PATCHER = ROOT / "tools/image/add-gc16-diagnostic.py"
 
 
 class ToolTests(unittest.TestCase):
@@ -52,6 +53,25 @@ class ToolTests(unittest.TestCase):
         result = subprocess.run(["debugfs", "-R", f"cat {path}", self.out],
                                 check=True, capture_output=True, text=True)
         return result.stdout
+
+    def test_gc16_diagnostic_requires_bridge_and_does_not_modify_source(self):
+        result = subprocess.run(["python3", GC16_PATCHER, self.base, self.out],
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.out.exists())
+        control = self.work / "control.rc"
+        control.write_text("on boot\n")
+        self.debug(f'write "{control}" system/etc/init/hibreak-eink-control.rc', write=True)
+        result = subprocess.run(["python3", GC16_PATCHER, self.base, self.out],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        destination = "system/etc/init/hibreak-gc16-diagnostic.rc"
+        self.assertNotIn("Inode:", self.debug(f"stat {destination}").stdout.decode())
+        self.assertEqual(self.read_image_text(destination),
+                         (ROOT / "tools/display/hibreak-gc16-diagnostic.rc").read_text())
+        result = subprocess.run(["python3", GC16_PATCHER, self.base, self.out],
+                                capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
 
     def test_image_roundtrip_and_refuse_overwrite(self):
         original = self.base.read_bytes()

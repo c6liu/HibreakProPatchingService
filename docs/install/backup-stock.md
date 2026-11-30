@@ -24,3 +24,6 @@ completed without errors and that you have nonempty `vbmeta_a.bin`,
 `vbmeta_system_a.bin`, `vbmeta_vendor_a.bin`, and the stock partition images.
 If files are missing, stop; do not unlock or flash using someone else's backup.
 The backup may be inside the mtkclient folder, not this project's folder.
+
+For the limits of restoring this backup, including the shared `super` partition
+and device-specific data, see [Restore original stock firmware](switch-gsi.md#restore-original-stock-firmware).

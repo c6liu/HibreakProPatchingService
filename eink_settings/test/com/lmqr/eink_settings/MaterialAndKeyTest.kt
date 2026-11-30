@@ -229,7 +229,7 @@ class MaterialAndKeyTest {
     @Test
     fun settingsStartAndUseMaterialPreferenceSwitches() {
         val prefs = PreferenceManager.getDefaultSharedPreferences(RuntimeEnvironment.getApplication())
-        prefs.edit().remove("force_accent_color").commit()
+        prefs.edit().remove("force_accent_color").putBoolean("refresh_on_lock", true).commit()
         val controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
         try {
             val activity = controller.get()
@@ -248,6 +248,10 @@ class MaterialAndKeyTest {
                 )
                 assertTrue(widget is MaterialSwitch)
             }
+            val refreshOnLock = requireNotNull(fragment.findPreference<SwitchPreferenceCompat>("refresh_on_lock"))
+            assertEquals("Set Refresh Mode to Regal on Lock", refreshOnLock.title.toString())
+            assertTrue(refreshOnLock.isChecked)
+            assertEquals(null, fragment.findPreference<ListPreference>("lock_closing_style"))
             assertEquals(null, fragment.findPreference<SwitchPreferenceCompat>("aod_invert"))
             assertEquals(6, RefreshMode.entries.size)
             assertFalse(prefs.getBoolean("force_accent_color", true))

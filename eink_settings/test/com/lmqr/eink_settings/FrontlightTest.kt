@@ -20,7 +20,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
 @RunWith(RobolectricTestRunner::class)
@@ -306,6 +308,52 @@ class FrontlightTest {
         source.change(0.3f)
         val refreshed = FrontlightMixer.mix(0.3, manager.temperature.toDouble())
         assertEquals(listOf("br_co${refreshed.cool}", "br_wm${refreshed.warm}"), runner.commands)
+    }
+
+    @Test
+    fun wakeReappliesCurrentBrightnessAndCancelsRetriesOnSleep() {
+        val runner = RecordingRunner()
+        val source = FakeSource(0.5f)
+        val manager = BrightnessManager(prefs, runner, source)
+        manager.applyBrightness()
+        manager.onScreenStateChanged(false)
+        manager.onScreenStateChanged(true)
+        source.change(0.3f)
+        runner.commands.clear()
+
+        shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
+        val expected = FrontlightMixer.mix(0.3f.toDouble(), manager.temperature.toDouble())
+        assertEquals(listOf("br_co${expected.cool}", "br_wm${expected.warm}"), runner.commands)
+
+        manager.onScreenStateChanged(false)
+        runner.commands.clear()
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+        assertTrue(runner.commands.isEmpty())
+        manager.release()
+    }
+
+    @Test
+    fun wakeRetriesIndependentChannelsAndStopsOnRelease() {
+        prefs.edit().putBoolean(BrightnessManager.PREF_NATIVE_MODE, false).commit()
+        val runner = RecordingRunner()
+        val manager = BrightnessManager(prefs, runner, FakeSource(0.5f))
+        manager.setBrightness(40, 90)
+        manager.onScreenStateChanged(false)
+        manager.onScreenStateChanged(true)
+        manager.setBrightness(20, 70)
+        runner.commands.clear()
+
+        shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
+        assertEquals(listOf("br_co20", "br_wm70"), runner.commands)
+        runner.commands.clear()
+        shadowOf(Looper.getMainLooper()).idleFor(1000, TimeUnit.MILLISECONDS)
+        assertEquals(listOf("br_co20", "br_wm70"), runner.commands)
+
+        manager.onScreenStateChanged(true)
+        manager.release()
+        runner.commands.clear()
+        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
+        assertTrue(runner.commands.isEmpty())
     }
 
     @Test

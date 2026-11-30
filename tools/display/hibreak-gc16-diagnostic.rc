@@ -1,0 +1,7 @@
+on property:debug.hibreak.gc16_test=1
+    setprop vendor.xrz.force_global_refresh_mode 4
+    setprop debug.hibreak.gc16_test 0
+
+on property:debug.hibreak.gc16_test=2
+    setprop vendor.xrz.force_global_refresh_mode -1
+    setprop debug.hibreak.gc16_test 0

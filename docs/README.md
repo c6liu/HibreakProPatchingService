@@ -26,7 +26,7 @@ Start from the [Guide](../Guide.md), which lists these in order.
 - [first-install.md](install/first-install.md) — vbmeta, fastbootd, destructive first flash
 - [first-boot-setup.md](install/first-boot-setup.md) — Eink Settings and IR use
 - [update.md](install/update.md) — same-GSI, no-wipe update
-- [switch-gsi.md](install/switch-gsi.md) — change GSI family (wipes data)
+- [switch-gsi.md](install/switch-gsi.md) — switch GSIs, full-ROM migration and stock recovery
 - [troubleshooting.md](install/troubleshooting.md) — common errors, returning to stock
 
 ## build/ — build an image from source

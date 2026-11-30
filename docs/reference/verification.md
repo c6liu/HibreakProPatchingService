@@ -135,6 +135,11 @@ correct Android values, record that mismatch first; screen off/on was a
 confirmed workaround on the earlier build. Host reapply tests do not prove
 the physical boot fix.
 
+For wake restoration, test both native and independent modes across repeated
+sleep/wake cycles. The service reapplies the current brightness immediately,
+then after 500 ms and 1500 ms; a new sleep or service shutdown cancels retries.
+Observe the actual LEDs, including a brightness change during the retry window.
+
 ### App and shortcut actions
 
 The Apps and Shortcuts picker supports search and preserves the current
@@ -154,6 +159,34 @@ update, not just an APK update. Launching an app wakes the display but does not
 bypass a secure lock screen.
 
 ### Service and display diagnostics
+
+For a separate GC16 experiment, create a diagnostic image from a successfully
+built enforcing release image:
+
+```bash
+python3 tools/image/add-gc16-diagnostic.py "$IMAGE" build/HiBreakPro-gc16-diagnostic.img
+```
+
+This image adds an ADB-accessible debug trigger and must not be distributed as a
+release. It retains the input APK and its signature; build a new release first
+if testing source changes. After an explicitly authorized flash, with the
+display awake and a safe test image visible, arm a one-shot GC16 request:
+
+```bash
+adb shell setprop debug.hibreak.gc16_test 1
+```
+
+The request does not itself force a compositor frame. Make a visible change and
+observe the physical panel; then clear any unconsumed request:
+
+```bash
+adb shell setprop debug.hibreak.gc16_test 2
+adb logcat -d -s init:I '*:S'
+```
+
+Do not arm the request while the display is off. A successful property write or
+screenshot does not prove that the composer accepted GC16 or that the panel
+updated. Use the regular release image to remove the debug hook after testing.
 
 ```bash
 adb devices
